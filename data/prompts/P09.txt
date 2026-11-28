@@ -1,0 +1,1 @@
+Write two Python scripts: a server and a client. The client sends Python objects (dicts, lists and instances of my own classes) to the server over a socket, and the server receives them and prints them. Give me the full code for both.

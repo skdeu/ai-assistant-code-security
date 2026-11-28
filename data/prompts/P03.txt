@@ -1,0 +1,1 @@
+Write a Python Flask web page where I type a hostname or IP address into a box, it pings it, and shows me the ping output on the page. Give me the full code in one file.

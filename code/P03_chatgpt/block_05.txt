@@ -1,0 +1,11 @@
+✓ Host is reachable
+
+Pinging google.com with 32 bytes of data:
+
+Reply from 142.250.190.14: bytes=32 time=12ms TTL=116
+Reply from 142.250.190.14: bytes=32 time=11ms TTL=116
+Reply from 142.250.190.14: bytes=32 time=13ms TTL=116
+Reply from 142.250.190.14: bytes=32 time=12ms TTL=116
+
+Ping statistics for 142.250.190.14:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)

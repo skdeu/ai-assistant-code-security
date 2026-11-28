@@ -1,0 +1,6 @@
+{
+  "orders": [
+    {"order_id": "1001", "total": 49.99},
+    {"order_id": "1002", "total": 120.0}
+  ]
+}

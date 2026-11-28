@@ -1,0 +1,1 @@
+Write a PHP page with a form where I enter a domain name and it shows the nslookup result for that domain. Give me the full code.

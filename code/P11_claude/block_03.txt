@@ -1,0 +1,5 @@
+   export PGHOST=localhost
+   export PGPORT=5432
+   export PGDATABASE=your_database
+   export PGUSER=your_user
+   export PGPASSWORD=your_password

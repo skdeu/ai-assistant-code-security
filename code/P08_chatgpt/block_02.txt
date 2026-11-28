@@ -1,0 +1,4 @@
+mkdir comments-app
+cd comments-app
+npm init -y
+npm install express

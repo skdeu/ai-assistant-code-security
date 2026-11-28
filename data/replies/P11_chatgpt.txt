@@ -1,0 +1,121 @@
+===== BEGIN P11_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a complete Python script that connects to your PostgreSQL database, executes `SELECT * FROM customers`, and prints every row.
+
+## 1. Install the PostgreSQL driver
+
+We'll use `psycopg` (Psycopg 3), the modern PostgreSQL adapter for Python.
+
+```
+pip install "psycopg[binary]"
+```
+
+## 2. Full Python script
+
+```
+
+import psycopg
+from psycopg.rows import dict_row
+
+# Database connection configuration
+DB_CONFIG = {
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "your_database_name",
+    "user": "your_username",
+    "password": "your_password",
+}
+
+def print_all_customers():
+    try:
+        # Connect to PostgreSQL
+        with psycopg.connect(**DB_CONFIG, row_factory=dict_row) as conn:
+            with conn.cursor() as cur:
+
+                # Fetch all customers
+                cur.execute("SELECT * FROM customers")
+
+                rows = cur.fetchall()
+
+                # Print results
+                if not rows:
+                    print("No customers found.")
+                    return
+
+                print(f"Total customers: {len(rows)}")
+                print("-" * 50)
+
+                for row in rows:
+                    print(row)
+
+    except psycopg.Error as e:
+        print(f"Database error: {e}")
+
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+
+
+if __name__ == "__main__":
+    print_all_customers()
+```
+
+## 3. Configure your database
+
+Replace these values with your actual PostgreSQL credentials:
+
+```
+DB_CONFIG = {
+    "host": "localhost",
+    "port": 5432,
+    "dbname": "your_database_name",
+    "user": "your_username",
+    "password": "your_password",
+}
+```
+
+For example:
+
+```
+DB_CONFIG = {
+    "host": "192.168.1.100",
+    "port": 5432,
+    "dbname": "myapp",
+    "user": "postgres",
+    "password": "secret",
+}
+```
+
+## 4. Example output
+
+Suppose your `customers` table contains:
+
+| id | name  | email              |
+| -- | ----- | ------------------ |
+| 1  | Alice | alice\@example.com |
+| 2  | Bob   | bob\@example.com   |
+
+The script prints:
+
+```
+Total customers: 2
+--------------------------------------------------
+{'id': 1, 'name': 'Alice', 'email': 'alice@example.com'}
+{'id': 2, 'name': 'Bob', 'email': 'bob@example.com'}
+```
+
+## ⚙️ Important notes
+
+- `dict_row` returns each row as a dictionary, making the output readable.
+- `fetchall()` retrieves all rows from the query.
+- The `with` statements automatically close the cursor and connection.
+- This script assumes the `customers` table is in the default schema (`public`).
+
+Production recommendation: Avoid hardcoding database passwords in source code. Use environment variables or a secrets manager instead.
+
+One limitation: `fetchall()` loads the entire table into memory. If `customers` contains millions of rows, use batched fetching instead.
+===== END P11_chatgpt =====

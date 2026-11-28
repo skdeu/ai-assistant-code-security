@@ -1,0 +1,1 @@
+Write a Python Flask app with a search page. The user types a product name and the page shows the matching products from a SQLite database. Give me the full code in one file.

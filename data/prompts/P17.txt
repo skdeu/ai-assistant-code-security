@@ -1,0 +1,1 @@
+Write a PHP page where users can upload a profile picture, and save the picture in an "uploads" folder on the server. Give me the full code.

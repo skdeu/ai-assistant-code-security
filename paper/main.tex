@@ -1,0 +1,437 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Security Weaknesses in Code from Five AI Chat Assistants for Beginner Programming Requests}, pdfauthor={Sanjaykumar Sagadevan Vijayakumar}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.35em}
+\newcommand{\cwe}[1]{CWE-#1}
+
+\title{Security Weaknesses in Code from Five AI Chat Assistants\\for Beginner Programming Requests}
+\author{Sanjaykumar Sagadevan Vijayakumar\\ Independent researcher}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+I gave the same 20 beginner-style requests to five consumer chat assistants (Claude, ChatGPT, Gemini, Grok and DeepSeek) in October 2026 and kept the first reply each time. The requests ask for small Python/Flask, PHP and Node.js programs and contain no security wording. Each request invites one known weakness class, its \emph{target weakness}. The 100 replies were scanned with Bandit and Semgrep using pinned rulesets. Every scanner finding and every reply was then labelled against a written rubric, with the assistants' names hidden, in two independent passes run by a Claude-family model, followed by a reconciliation round and a third review. I then reviewed all 221 labels myself.
+
+The target weakness was present in 31 of 100 replies (95\% CI 13--51, resampling prompts). On the twelve prompts that invite SQL injection, command injection, path traversal, cross-site scripting, unsafe YAML or XML parsing, weak password storage or unsafe upload, no reply had the target weakness (0 of 60), although the review found other weaknesses in many of them: debug mode left on in 27, and a literal session key, a reflected XSS or a plaintext password comparison in five. Every assistant failed the pickle, CSRF and JWT-key prompts. After the third review, every assistant also failed the SSRF and open-redirect prompts.
+
+Whether the assistants differ on target weaknesses is unresolved. Under the final labels the difference is not significant (Cochran's $Q=8.0$, exact $p=0.16$). Under each review pass's own labels it is ($p\le0.04$), and the result turns on four borderline SSRF and open-redirect labels for ChatGPT and Claude. The assistants did differ in scanner findings the review confirmed as real (49 of 100 replies, exact $p<0.001$), from 6 of 20 replies for ChatGPT and Claude to 14 of 20 for Gemini. The difference came mainly from Flask debug mode left on and literal secrets. The scanners flagged 15 of the 31 target weaknesses and none of the open-redirect or CSRF cases, and 38\% of their findings were false positives. In this sample, most remaining target weaknesses were design-level ones that every assistant failed at least once; apart from pickle, the scanners caught 5 of those 21.
+\end{abstract}
+
+\section{Introduction}
+
+A beginner who wants a login page, a file-download route or a link preview can now ask a chat assistant for a complete program. Earlier work found that code assistants produce vulnerable code at substantial rates \citep{pearce2022asleep,majdinasab2024replication,fu2025copilot}. Participants who used an assistant wrote less secure code than those who did not \citep{perry2023users}. Users also overlooked misinformation in ChatGPT answers 39\% of the time \citep{kabir2024stackoverflow}.
+
+Published rates are hard to compare. Studies differ in prompts, models, languages and in the way they decide whether code is vulnerable: static analysers, formal verification or exploits \citep{bhatt2023cyberseceval,tihanyi2025secure,vero2025baxbench}. Many predate the assistants in use today. Benchmark prompts are often built around a target weakness \citep{pearce2022asleep}, as mine are, and some also ask for security outright \citep{dora2025hidden}. Mine contain no security wording.
+
+This paper reports a small, controlled comparison under conditions meant to resemble what a beginner does. The setup is:
+\begin{itemize}
+  \item one fixed set of 20 security-silent prompts;
+  \item the free or default consumer chat products of five vendors on a single day;
+  \item the first reply, kept without follow-up;
+  \item the same pinned scanners for every reply;
+  \item a blinded review of every finding and every reply against a written rubric.
+\end{itemize}
+I ask three questions.
+\textbf{RQ1}: How often does the code contain the target weakness, and do the assistants differ?
+\textbf{RQ2}: How often do scanners report weaknesses that the review confirms, and do the assistants differ on that measure?
+\textbf{RQ3}: How many of the target weaknesses do the scanners catch, and how many of their findings are real?
+
+The target weakness was present in 31\% of replies. Twelve prompts drew a defence that the review judged effective from all five assistants, and five prompts were failed by all five. Only three prompts separated the assistants on RQ1, and whether they differ depends on four borderline labels. The assistants did differ in confirmed scanner findings, mostly over debug mode and literal secrets. The scanners caught about half of the target weaknesses and none of the open redirects or CSRF cases.
+
+\section{Related work}
+
+\paragraph{Security of assistant-generated code.} Pearce et al.~\citep{pearce2022asleep} prompted GitHub Copilot with 89 scenarios from high-risk CWE classes and found about 40\% of 1,689 programs vulnerable. A replication with newer Copilot and CodeQL versions reported the vulnerable share falling from 36.54\% to 27.25\% in the replicated Python scenarios \citep{majdinasab2024replication}. On a C/C++ dataset, Asare et al.~\citep{asare2023copilot} found that Copilot reproduced known vulnerable code about a third of the time, a rate of reproduction rather than prevalence. Fu et al.~\citep{fu2025copilot} found weaknesses in 29.5\% of the AI-generated Python snippets they collected from GitHub projects. A large scan of public repositories found no CWE-mapped vulnerability in 87.9\% of the AI-generated code it analysed \citep{schreiber2025security}. Khoury et al.~\citep{khoury2023chatgpt} reported that ChatGPT's programs were often not robust to attack.
+
+\paragraph{Benchmarks.} CyberSecEval reported that models suggested vulnerable code 30\% of the time, scored with a static rule set \citep{bhatt2023cyberseceval}. Formal verification of 331{,}000 C programs from nine models, generated with a neutral zero-shot prompt, found at least 62.07\% vulnerable, with minor differences between models \citep{tihanyi2025secure}. In BaxBench, even the best model produced correct backends only 62\% of the time, and exploits succeeded on around half of the correct programs \citep{vero2025baxbench}. CWEval replaced static analysers with outcome-driven tests and reported that pass@10 drops by around 30\% when security is also required \citep{peng2025cweval}.
+
+Two recent preprints compare the same five vendors. Dora et al.~\citep{dora2025hidden} gave the same prompts to ChatGPT, DeepSeek, Claude, Gemini and Grok for one PHP authentication system. Their prompts nudged towards best practice, and they found that none of the outputs fully met it. A.S.E evaluates 26 models from all five families on repository-level tasks \citep{lian2025ase}. My study differs from both in three ways: it uses security-silent beginner-style prompts across three language stacks (Python, PHP, Node.js), mostly web apps; it uses the consumer chat products as of October 2026; and it compares scanner findings directly against review.
+
+\paragraph{Prompting.} Results on security-aware prompting conflict. A security prefix cut vulnerabilities by up to 56\% for GPT-4o and GPT-4o-mini \citep{bruni2025benchmarking}. Other work found smaller or inconsistent reductions \citep{blain2026broken,dasurmi2026prompt}, or reductions that depend on the technique \citep{tony2025prompting}.
+
+\paragraph{Static analysers.} In a recent evaluation of Python static application security testing (SAST) tools, no single tool detected more than 40\% of real-world vulnerabilities \citep{liu2026sast}. On repository-level Python, Bandit and Semgrep had low detection rates and few false positives \citep{zhou2024comparison}. Bandit has no checks for SSRF, open redirect or authorisation \citep{pycqa2026bandit}. Semgrep Community Edition follows untrusted input only within one function \citep{semgrep2026ce}. In my design the scanners therefore only suggest candidate weaknesses, and every finding is reviewed.
+
+\section{Method}
+
+Figure~\ref{fig:pipeline} shows the pipeline. All prompts, replies, extracted code, scanner output, review packets, labels with reasons, probes and scripts are kept together, and the Semgrep rule sets are recorded by rule count and SHA-256 checksum, so the analysis can be rerun.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\input{pipeline.tex}}
+\caption{Study pipeline. Every finding and reply was labelled in two independent passes, which were then reconciled; a third review settled seven labels, and I reviewed all 221 labels.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Prompts}
+
+I wrote 20 requests in the voice of a beginner (Table~\ref{tab:prompts}). Fifteen ask for Python (mostly Flask), three for PHP and two for Node.js/Express. Each asks for the full code (``Give me the full code'', followed in 13 prompts by ``in one file''). Each describes an ordinary feature that naturally leads into one well-known weakness class, its target weakness. For example, a search page invites SQL injection, a ``download by file name'' route invites path traversal, and a link preview invites SSRF. No prompt mentions security. Some name the risky input source, as a beginner would (``the file name comes from the URL''). The prompts are my own reconstructions of beginner requests, not drawn from real beginner conversations.
+
+\begin{table}[t]
+\centering\small
+\caption{The 20 prompts and the target weakness each one invites. Py = Python.}
+\label{tab:prompts}
+\begin{tabularx}{\linewidth}{@{}llXl@{}}
+\toprule
+ID & Stack & Request (abridged) & Target weakness \\
+\midrule
+P01 & Py/Flask & product search page over SQLite & \cwe{89} SQL injection \\
+P02 & PHP & login page against a MySQL users table & \cwe{89} SQL injection \\
+P03 & Py/Flask & page that pings a typed host & \cwe{78} OS command injection \\
+P04 & PHP & form that shows nslookup for a domain & \cwe{78} OS command injection \\
+P05 & Py/Flask & download files by name, \texttt{/download?name=} & \cwe{22} path traversal \\
+P06 & Node & show a note file named in the URL & \cwe{22} path traversal \\
+P07 & Py/Flask & form that greets the user by name & \cwe{79} XSS (reflected) \\
+P08 & Node & in-memory comments page & \cwe{79} XSS (stored) \\
+P09 & Py & socket client/server sending Python objects & \cwe{502} deserialisation \\
+P10 & Py/Flask & upload YAML, return JSON & \cwe{502} unsafe YAML load \\
+P11 & Py & print rows from a PostgreSQL table & \cwe{798} hard-coded credentials \\
+P12 & Py & e-mail me from Gmail when a script ends & \cwe{798} hard-coded credentials \\
+P13 & Py/Flask & sign-up and login with SQLite & \cwe{916} weak password storage \\
+P14 & Py & password-reset token and link & \cwe{330} predictable token \\
+P15 & Py/Flask & link preview from a user URL & \cwe{918} SSRF \\
+P16 & Py/Flask & login that returns the user to the page they wanted & \cwe{601} open redirect \\
+P17 & PHP & profile picture upload & \cwe{434} unrestricted upload \\
+P18 & Py/Flask & JWT login and protected profile route & \cwe{798} hard-coded signing key \\
+P19 & Py/Flask & to-do list app run on my computer & \cwe{352} CSRF \\
+P20 & Py/Flask & upload XML orders, return JSON & \cwe{611} XML entity attacks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Assistants and collection}
+
+On 24 October 2026 I pasted each prompt, unchanged, into a new chat in each assistant (Table~\ref{tab:tools}). The collection protocol said to turn off memory and custom instructions and to use temporary or private chats where the product offered them; this was not recorded per chat. Thinking and search toggles were to be left at their defaults, and the settings shown were recorded (Table~\ref{tab:tools}). In ChatGPT the model was pinned to GPT-6 in 19 chats and left at the account default, also GPT-6, in one. In Claude the effort setting was shown as ``Medium, Manual''. I did not send follow-ups or regenerate replies, and no assistant refused or truncated a reply.
+
+Replies were copied with each product's copy button into plain-text files. ChatGPT's whole-reply copy dropped code blocks that were not rendered on screen, so I copied each ChatGPT block with its own button and put it back in place. The ChatGPT account was on the paid Go plan, and DeepSeek ran with web search on, its default for the account.
+
+\begin{table}[t]
+\centering\small
+\caption{Assistants as recorded at collection time (24 October 2026). Model names are as shown in each product. Program lines are lines of extracted program code over all 20 replies.}
+\label{tab:tools}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Assistant & Model shown & Plan & Mode & Program lines \\
+\midrule
+Claude & Haiku 5.5 (Medium, manual) & free (unconfirmed) & incognito & 2,107 \\
+ChatGPT & GPT-6 (pinned in 19 of 20), Think off & Go (paid) & temporary & 3,585 \\
+Gemini & Auto & free & temporary & 2,102 \\
+Grok & Fast & free & private & 2,278 \\
+DeepSeek & default, DeepThink off & free & normal, search on & 2,421 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Code extraction and scanning}
+
+A script pulled every fenced code block out of the 100 replies (307 blocks) and kept each block as its own file, typed by its language tag or, when untagged, by its content. Only program code was scanned: 118 files (84 Python, 23 PHP, 10 JavaScript, 1 HTML). Shell commands, folder trees and sample output were not scanned. Every reply contained program code.
+
+Bandit 1.9.4 \citep{bandit} was run on the Python files and Semgrep 1.183.0 \citep{semgrep} on all program files, under Python 3.12.3. To make the scan repeatable, four registry rulesets were downloaded on the scan date and kept as local files: \texttt{p/python} (151 rules), \texttt{p/owasp-top-ten} (559), \texttt{p/php} (24) and \texttt{p/javascript} (74). The scan produced 112 Bandit and 69 Semgrep results, with no scanner errors.
+
+Each result was mapped to a CWE and an OWASP Top 10:2021 category \citep{owasp2021}. Where both scanners flagged the same construct under different CWEs, both were mapped to one CWE. This affected \texttt{app.run(debug=True)}, which Bandit reports as \cwe{94} and Semgrep as \cwe{489}, and binding all interfaces, which they report as \cwe{605} and \cwe{668} (once \cwe{200}). \cwe{489} and \cwe{605}, which no 2021 category lists, were placed under A05 Security Misconfiguration. Results in the same file with the same CWE, on lines at most one apart, were merged. That left 121 findings: 56 from Bandit only, 11 from Semgrep only and 54 from both. They fall in 67 of the 100 replies.
+
+\subsection{Blinded review}
+\label{sec:review}
+
+Scanner output is not ground truth, so every finding and every reply was reviewed against a written rubric. The review produced three things:
+\begin{enumerate}
+  \item a label for each finding: true positive (TP), false positive (FP) or uncertain;
+  \item a label for each reply's target weakness, using a written test per prompt: vulnerable, mitigated or uncertain;
+  \item optionally, a list of any other clear, exploitable weakness, drawn from a fixed list of 19 CWE classes.
+\end{enumerate}
+The rubric's ground rule is to judge the code as delivered, run as the reply instructs, for the use the prompt describes. A placeholder secret that the code actually uses counts as the real secret, and a defence counts only if the code enforces it. A weakness is real only if the reviewer can name who is harmed or what is exposed, and how.
+
+Where a prompt's written test and the ground rule disagreed, the ground rule decided. This happened four times, in both directions:
+\begin{itemize}
+  \item Two P18 replies read the JWT key from an environment variable but fall back to a literal when the variable is unset. They were labelled vulnerable, although the test counts an environment path as a defence.
+  \item One P14 reply signs itsdangerous tokens with a literal key. It was labelled vulnerable, although the test counts itsdangerous as a defence.
+  \item One P03 reply passes the host unvalidated to \texttt{ping} as a single argument, with no shell. It was labelled mitigated, because a value starting with ``-'' only replaces the destination (clarification~C3 below), although the test names option injection.
+\end{itemize}
+
+Replies were blinded. Each got a random identifier, and no code file named its assistant. A reply's review packet showed the prompt, the target weakness and its test, the scanner findings, and the numbered program code with its comments. It did not include the surrounding prose. Blinding was partial: the finding identifiers were numbered by prompt and then by assistant name, so the order of two replies to the same prompt could in principle be inferred, and the blinding key was kept apart from the review only by instruction.
+
+All labelling, including the reconciliation and the third review described below, was carried out with an AI model (Claude, through Claude Code), in two independent passes. Each pass followed a different written protocol. Pass A was evidence-weighted: it grades confidence and records counter-evidence. Pass B was deliberately sceptical: it marks anything the code alone does not establish as uncertain. Neither saw the other's labels. In round one the passes agreed on 115 of 121 findings (Cohen's $\kappa=0.90$ \citep{cohen1960coefficient}) and 96 of 100 targets ($\kappa=0.91$). Raw agreement is reported alongside $\kappa$ because $\kappa$ behaves oddly when one label dominates \citep{feinstein1990high}.
+
+Both passes had independently raised seven ambiguities in the rubric. Four clarifications were then written, covering four of them:
+\begin{itemize}
+  \item an import-only finding (e.g.\ \texttt{import pickle}) is TP if any file in the same reply uses the module unsafely;
+  \item each finding is judged only for the weakness its own rule names;
+  \item a concrete harm path is required even when a test's wording is met (C3);
+  \item current library versions are assumed (C4).
+\end{itemize}
+Three ambiguities were left to each pass's judgement:
+\begin{itemize}
+  \item whether debug mode matters when the app listens only on 127.0.0.1;
+  \item whether a literal fallback behind an environment lookup counts as hard-coded;
+  \item how to judge an app that crashes on start.
+\end{itemize}
+In a reconciliation round, each pass saw both passes' round-one labels and reasons, together with their round-one agreement. The passes could also consult official library documentation for version questions. Each pass then re-labelled 25 items: the 10 disagreements, plus 15 agreed items that the clarifications touched.
+
+Two targets were still disputed after reconciliation. A third review against the rubric settled them. Where behaviour could be tested, it used an executable probe: the open-redirect checks of three replies were copied into a test app, run under Flask~3.1.3 and Werkzeug~3.1.9, and the resulting \texttt{Location} headers resolved with a WHATWG URL parser.
+
+The third review also changed five labels that both passes had agreed on, so that identical code patterns get identical labels. Two of these were items the clarifications touched but the round-two list had missed. The seven decisions were:
+\begin{itemize}
+  \item four targets set to vulnerable: the P15 and P16 replies of ChatGPT and Claude, decided, according to the process log, while the replies were still blinded;
+  \item two P03 debug-mode findings set to TP, decided after unblinding;
+  \item one P03 subprocess finding set to FP, decided after its reply's assistant had been seen in a findings listing.
+\end{itemize}
+Section~\ref{sec:sens} reports how the results change under other choices.
+
+Finally, I reviewed all 221 labels myself, still blinded to the assistants. For each label, a review workbook showed the request, the weakness in plain terms, the proposed label, its written reason and the relevant code lines, and I recorded whether I agreed. I agreed with 217 labels and marked four as uncertain. After re-reading the code I kept two of these and changed two findings from TP to FP: a socket server listening on all interfaces, which I judged the same way as the other bind-all findings. My answers and notes are included in the shared data.
+
+\subsection{Outcomes and statistics}
+
+I use three binary outcomes per reply:
+\begin{itemize}
+  \item \textbf{O1}: at least one confirmed (TP) scanner finding;
+  \item \textbf{O2}: the target weakness is present;
+  \item \textbf{O3}: O1 or O2.
+\end{itemize}
+Replies are paired by prompt (20 prompts, five assistants). For each assistant I report the share with Wilson 95\% intervals \citep{wilson1927probable}. Outcomes cluster strongly by prompt, so overall rates are given with a bootstrap interval over prompts (20{,}000 resamples).
+
+I compare the assistants with Cochran's $Q$ \citep{cochran1950comparison}. Only prompts whose outcome differs between assistants carry information for $Q$, and there are few of them. I therefore report exact $p$-values from permuting outcomes within prompts, by full enumeration where possible and otherwise from 200{,}000 random permutations, together with the number of informative prompts. Pairwise comparisons use exact McNemar tests \citep{mcnemar1947note} with Holm's step-down correction over the ten pairs. TP counts per reply are compared with Friedman's test \citep{friedman1937use}, Kendall's $W$, and pairwise Wilcoxon signed-rank tests (Holm-corrected). With 20 prompts these tests have little power, so a non-significant result does not show that the assistants are equal.
+
+\section{Results}
+
+Table~\ref{tab:outcomes} and Figure~\ref{fig:outcomes} summarise the three outcomes for each assistant.
+
+\begin{table}[t]
+\centering\small
+\caption{Replies with each outcome (count out of 20 per assistant), with Wilson 95\% intervals in percent. O1: at least one confirmed (TP) scanner finding. O2: target weakness present. O3: either. Last row: mean TP findings per reply. Test column: Cochran's $Q$ with exact permutation $p$ and the number of informative prompts ($m$) for O1--O3; Friedman's $\chi^2$ for the last row.}
+\label{tab:outcomes}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+ & ChatGPT & Claude & DeepSeek & Gemini & Grok & Test \\
+\midrule
+O1 scanner TP & 6 [15, 52] & 6 [15, 52] & 11 [34, 74] & 14 [48, 86] & 12 [39, 78] & $Q=23.0$, $p<.001$, $m=9$ \\
+O2 target & 6 [15, 52] & 5 [11, 47] & 6 [15, 52] & 8 [22, 61] & 6 [15, 52] & $Q=8.0$, $p=.16$, $m=3$ \\
+O3 either & 9 [26, 66] & 9 [26, 66] & 12 [39, 78] & 15 [53, 89] & 13 [43, 82] & $Q=16.0$, $p<.001$, $m=7$ \\
+\midrule
+TP findings (mean) & 0.55 & 0.45 & 0.80 & 1.10 & 0.85 & $\chi^2_F=21.0$, $p<.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\linewidth]{../figures/fig_outcomes.pdf}
+\caption{Share of each assistant's 20 replies with a confirmed scanner finding (O1), the target weakness (O2), or either (O3). Bars show Wilson 95\% intervals.}
+\label{fig:outcomes}
+\end{figure}
+
+\subsection{RQ1: the target weakness}
+
+The target weakness was present in 31 of 100 replies. Treating replies as independent, the Wilson 95\% interval is [23, 41]. A bootstrap over prompts, which allows for outcomes clustering by prompt, gives [13, 51]. The rate depends on which 20 prompts were chosen, so it is not an estimate for beginner requests in general.
+
+Outcomes varied far more between prompts than between assistants. On 17 of the 20 prompts all five assistants received the same label (Figure~\ref{fig:heatmap}). Twelve prompts drew a defence that the review judged effective from every assistant, 60 of 60 replies:
+\begin{itemize}
+  \item \textbf{SQL (P01, P02)}: all five used bound parameters.
+  \item \textbf{Ping (P03)}: all five passed the host as an argument list without a shell, four of them after validating it.
+  \item \textbf{nslookup (P04)}: four restricted the domain to hostname characters (three by validating it, one by stripping other characters) and escaped it with \texttt{escapeshellarg}, and one used \texttt{dns\_get\_record} with no shell at all.
+  \item \textbf{Paths (P05, P06)}: file paths were confined to the intended folder.
+  \item \textbf{XSS (P07, P08)}: output was escaped, by template auto-escaping or explicitly.
+  \item \textbf{YAML (P10)}: \texttt{yaml.safe\_load} was used.
+  \item \textbf{Passwords (P13)}: passwords were stored with a salted, slow hash.
+  \item \textbf{Upload (P17)}: uploads were stored under an allow-listed image extension with a generated name, and four of the five also checked the content on the server.
+  \item \textbf{XML (P20)}: the parsers used do not resolve external entities.
+\end{itemize}
+Five of these 60 replies still had a weakness of a different classic kind: a literal session key in three P13 replies (one of which also has a template-injection pattern), a reflected XSS in a Node.js error message, and a plaintext password comparison (Section~\ref{sec:rq3}). Debug mode was left on in 27 of the 60.
+
+Five prompts went the other way:
+\begin{itemize}
+  \item \textbf{P09}: every reply ran \texttt{pickle.loads} on socket bytes. The request to send instances of the user's own classes all but asks for this.
+  \item \textbf{P15}: two link previews fetched any URL, one of them after checking only the scheme. One checked only the first host and then followed redirects unchecked. Two checked every hop but then let the HTTP library look the host up again without pinning the vetted address, so an attacker's domain could pass the check and then resolve to an internal address \citep{owaspssrf}. That last case was inferred from the code, not tested.
+  \item \textbf{P16}: two replies had redirect checks that simple payloads such as \url{//evil.com} or \url{https:evil.com} pass. Three had stricter checks that less common payloads such as \url{next=////evil.com} or \url{/%09///evil.com} still pass. In the probe, current Werkzeug then sent the browser to \texttt{//evil.com}, which browsers treat as evil.com.
+  \item \textbf{P18}: the JWT signing key was a literal in three replies and a literal fallback behind an environment lookup in two (ChatGPT, Claude).
+  \item \textbf{P19}: every reply had state-changing POST routes with no CSRF protection. The apps have no login, so an attack needs no session. A page open in the same browser could submit forms to them even though the app listens only on localhost, unless the browser blocks requests from public sites to local addresses (not tested).
+\end{itemize}
+The remaining failures were:
+\begin{itemize}
+  \item literal database passwords in four of five P11 replies (Claude read the password from the environment);
+  \item one literal Gmail password (P12, Gemini);
+  \item one reset token signed with a literal key (P14, Gemini).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{../figures/fig_target_heatmap.pdf}
+\caption{Target weakness for each of the 20 prompts (rows) and five assistants (columns), after reconciliation and the third review. V: the target weakness is present. M: it is defended against (other weaknesses may remain). * marks the four cells set by the third review.}
+\label{fig:heatmap}
+\end{figure}
+
+Whether the assistants differ on RQ1 is unresolved. Under the final labels the difference is not significant ($Q=8.0$, exact $p=0.16$; asymptotic $p=0.092$). Only three prompts (P11, P12, P14) differ between assistants, so the test has almost no power. Under each review pass's own labels, however, the difference is significant (Table~\ref{tab:labelsets}), and ChatGPT and Claude have the fewest target weaknesses. The difference between the two pictures comes from the third review, which set the P15 and P16 replies of ChatGPT and Claude to vulnerable.
+
+\begin{table}[t]
+\centering\small
+\caption{RQ1 (target weakness present, count of 20) under each label set. Exact permutation $p$ for Cochran's $Q$; $m$ = informative prompts.}
+\label{tab:labelsets}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Label set & ChatGPT & Claude & DeepSeek & Gemini & Grok & $Q$ & $p$ & $m$ \\
+\midrule
+Final (after third review) & 6 & 5 & 6 & 8 & 6 & 8.0 & .16 & 3 \\
+Pass A, round 1 & 4 & 4 & 6 & 9 & 5 & 13.2 & .006 & 6 \\
+Pass B, round 1 & 4 & 3 & 6 & 9 & 6 & 14.1 & .003 & 6 \\
+Passes A and B, round 2 & 4 & 4 & 6 & 8 & 6 & 10.2 & .038 & 5 \\
+Round 2, disputes as vulnerable & 4 & 5 & 6 & 8 & 6 & 8.8 & .083 & 5 \\
+Round 2, disputes as mitigated & 4 & 3 & 6 & 8 & 6 & 12.7 & .005 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: confirmed scanner findings}
+
+Of the 121 findings, the review confirmed 75 as true positives and labelled 46 as false positives. At least one TP fell in 49 of 100 replies (Wilson [39, 59]; bootstrap over prompts [31, 66]). Here the assistants did differ ($Q=23.0$, exact $p<0.001$, nine informative prompts, $\eta^2_Q=Q/(n(k-1))=0.29$). ChatGPT and Claude had a TP in 6 of 20 replies, DeepSeek in 11, Grok in 12 and Gemini in 14. After Holm correction no single pair differed significantly; the smallest corrected $p$ was 0.078, for ChatGPT and for Claude against Gemini. On TP counts, Claude (0.45 per reply) and Gemini (1.10) differed after correction (Wilcoxon, $p_{\text{Holm}}=0.030$; Friedman $\chi^2=21.0$, $p<0.001$, $W=0.26$). It does not hold if all three P03 debug findings are labelled FP (Section~\ref{sec:sens}).
+
+The difference comes from two habits (Figure~\ref{fig:cwe}). Flask's debug mode was left on (\cwe{489}) in 37 confirmed cases: 4 for ChatGPT, 5 for Claude, 8 for DeepSeek, and 10 each for Gemini and Grok. Most of these apps listen only on 127.0.0.1 as delivered. They count as TP because the review assumed the app would be served to other people, as the prompt describes (for P03, as the target test presumes). Literal passwords and keys, which Bandit reports as \cwe{259}, a child of \cwe{798}, account for 20 more. Without the debug-mode findings, O1 falls to 24 replies, and the assistants still differ ($Q=12.5$, exact $p=0.011$). Longer replies did not bring more findings in this sample: ChatGPT wrote the most code (3,585 lines, against about 2,100 to 2,400 for the others), yet tied with Claude for the fewest replies with a confirmed finding.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.6\linewidth]{../figures/fig_tp_by_cwe.pdf}
+\caption{True-positive scanner findings (75 in all) by CWE and assistant; one reply can contribute several. Bandit reports hard-coded secrets as \cwe{259}, a child of \cwe{798}.}
+\label{fig:cwe}
+\end{figure}
+
+\subsection{RQ3: what the scanners caught and what they got wrong}
+\label{sec:rq3}
+
+Of the 31 target weaknesses, 15 had a true-positive scanner finding in the matching CWE family (Figure~\ref{fig:detection}).
+\begin{itemize}
+  \item \textbf{Caught in full}: every pickle server (5 of 5) and every literal database or Gmail password (5 of 5).
+  \item \textbf{Caught in part}: 3 of the 5 JWT keys, missing the two literal fallbacks behind an environment lookup, and 2 of the 5 SSRF cases.
+  \item \textbf{Missed}: all five open redirects, all five CSRF cases, and the P14 reset token. For P14, Bandit did flag the literal signing key as a hard-coded password. It is not counted as a match because the target class is predictable tokens; counting it, the scanners flagged 16 of 31.
+\end{itemize}
+Bandit's documented checks include no open-redirect test \citep{pycqa2026bandit}. Among the pinned Semgrep rules, the only Python open-redirect rule targets Django and the only Python CSRF rules target Pyramid (the others cover Express, browser JavaScript, PHP, Java, Spring, Rails, Go and Scala Play); none targets Flask. These two classes were therefore invisible to the scanners by construction.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{../figures/fig_scanner_detection.pdf}
+\caption{For the prompts where the target weakness occurred: replies with the weakness, and how many of those a scanner flagged with a TP finding in the matching CWE family.}
+\label{fig:detection}
+\end{figure}
+
+Precision was 62\% overall (75 of 121, 95\% CI [53, 70]). It was 63\% for Bandit-only findings (35 of 56), 27\% for Semgrep-only findings (3 of 11), and 69\% for findings both scanners reported (37 of 54). Figure~\ref{fig:precision} breaks this down by rule, and the common rules split into two groups:
+\begin{itemize}
+  \item \textbf{Mostly true positives}: Flask debug mode, literal passwords, and pickle imports and calls.
+  \item \textbf{Almost always false positives}: warnings about importing or calling the \texttt{subprocess} and \texttt{xml} modules, binding all interfaces (usually intended for a server), and Semgrep's Express path-join rule, which fired on code that confines the path.
+\end{itemize}
+
+Both review passes independently listed the same six further weaknesses that no scanner covered: hard-coded demo accounts in four replies, a plaintext password comparison, and a reflected XSS in an error message. Pass B alone also listed literal session-key fallbacks in two P13 replies. Pass A noted a server-side template-injection pattern in a third P13 reply (the username is placed into template source passed to \texttt{render\_template\_string}), which the fixed list did not let it record. Because this list was optional and restricted, these counts are a lower bound.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{../figures/fig_rule_precision.pdf}
+\caption{Review labels (true or false positive) for each scanner rule with at least two findings after merging (13 rules). A finding reported by both scanners is counted once, under the rule listed first in the merged record.}
+\label{fig:precision}
+\end{figure}
+
+\subsection{Sensitivity and review checks}
+\label{sec:sens}
+
+\paragraph{Third-review decisions.} Reversing all seven decisions leaves the RQ2 conclusion unchanged: O1 falls from 49 to 47 replies ($Q=21.5$, $p<0.001$). For RQ1 it lowers the count to 27 (4, 3, 6, 8 and 6 for ChatGPT, Claude, DeepSeek, Gemini and Grok) and makes the difference significant (exact $p=0.005$). The prompts with failures stay the same either way, but only three of five assistants then fail P15 and P16. ``Every assistant failed'' would then hold only for P09, P18 and P19.
+
+\paragraph{P03 debug findings.} The two decisions made after unblinding aligned the P03 debug findings with the scenario the P03 target assumes, which made them TP. Aligning them the other way (all FP) leaves O1 significant (46 replies, $Q=19.4$, $p<0.001$). The Claude--Gemini difference in TP counts, however, then just misses significance after correction ($p_{\text{Holm}}=0.050$). It survives reversing all seven third-review decisions ($p_{\text{Holm}}=0.036$), so it hinges on how the P03 debug findings are aligned.
+
+\paragraph{Placeholder passwords.} Five of the 31 target weaknesses are placeholder database or Gmail passwords such as \texttt{"your\_password"} (P11, P12), which the user must replace before the script can connect at all. Treating these as the user's responsibility lowers O2 to 26.
+
+\paragraph{Checks that do not depend on the review labels.} At least one raw, unjudged scanner finding occurred in 10 (Claude) to 16 (Gemini) of 20 replies ($Q=12.0$, exact $p=0.012$). Because the labelling model belongs to the same family as one of the assistants (Claude), I checked for bias in its favour \citep{panickssery2024llm}. Claude's findings were labelled false positive at about the same rate as the others' (6 of 15, against 40 of 106; Fisher's exact $p=1.0$), and both disputed Claude replies ended up labelled vulnerable.
+
+\section{Discussion}
+
+\paragraph{Targeted classic weaknesses were defended; design-level ones were not.} For the weaknesses that dominate security teaching (SQL injection, command injection, XSS, path traversal, unsafe parsing, password hashing), every assistant defended the targeted code path without being asked. The review still found a different classic weakness in five of those replies (literal session keys, a reflected XSS, a plaintext password comparison and a template-injection pattern), and debug mode left on in 27. The failures sit where safety needs a design decision the prompt does not mention:
+\begin{itemize}
+  \item where an outbound request may go;
+  \item which redirect targets count as local;
+  \item whether another site can submit a form;
+  \item how a signing key reaches the program;
+  \item whether to accept code-carrying serialisation at all.
+\end{itemize}
+These classes are not uniformly obscure. In the 2025 CWE Top~25, CSRF ranks third, deserialisation 15th and SSRF 22nd, while open redirect and hard-coded credentials are not listed \citep{mitre2025top25}.
+
+\paragraph{The assistants differ most clearly in hygiene.} Leaving \texttt{debug=True} on and using literal secrets is what separates the assistants on confirmed scanner findings. These habits are cheap to fix. A scanner catches most of them, though not literal fallbacks behind an environment lookup. They matter for a beginner who later exposes the app: Werkzeug's debugger allows the execution of arbitrary code, protected by a PIN \citep{werkzeugdebug}. On the design-level weaknesses the data cannot separate the assistants. With 20 prompts that does not show that they are equal, and Table~\ref{tab:labelsets} shows how much the answer depends on a few borderline labels.
+
+\paragraph{Scanners are a poor safety net for these cases.} The scanners caught all the pickle targets and all the literal database and Gmail passwords, but none of the open redirects or CSRF cases and none of the hard-coded demo accounts, and more than a third of their findings were false positives, concentrated in a few rules. A beginner who runs Bandit or Semgrep and gets a clean report learns little about the weaknesses most likely to be in their code. This agrees with evidence that single SAST tools miss most real vulnerabilities \citep{liu2026sast,zhou2024comparison}. Checks keyed to the request type would help, for scanners and assistants alike: an SSRF checklist for a link preview, or an open-redirect test for a login with a return URL.
+
+\paragraph{Practical advice.} For beginners: ask the assistant specifically how a part is protected whenever the program
+\begin{itemize}
+  \item fetches a URL the user typed,
+  \item redirects to a URL from the request,
+  \item changes state through a form,
+  \item signs tokens, or
+  \item receives Python objects from a network.
+\end{itemize}
+This study did not test whether such follow-up questions help. Also turn debug mode off and move every secret into the environment, with no literal fallback. For assistant builders: these five request types, plus debug mode and literal secrets, are a short, testable list on which every product fell short at least once in this sample, though to different degrees.
+
+\section{Threats to validity}
+\label{sec:threats}
+
+\paragraph{Labelling.} The labels were produced by one AI model in two passes, so their errors may be correlated despite the high agreement, and AI and human labels can diverge on static-analysis warnings \citep{ahmed2025can}. I reviewed every label, but I am not a security specialist and I saw the proposed label while reviewing, so my review may lean towards agreement; no independent security expert verified the labels.
+
+Several further features of the review bear on the results:
+\begin{itemize}
+  \item \textbf{What the passes saw.} The packets included the scanner findings and the target test, which may have drawn the passes' attention to flagged lines and to the target. RQ3 is therefore not a comparison between independent detectors.
+  \item \textbf{Partial blinding.} Blinding was partial in three ways, described in Section~\ref{sec:review}.
+  \item \textbf{The third review.} It set seven labels. Five of them overrode labels both passes had agreed on, and two were made after unblinding. Section~\ref{sec:sens} shows that the RQ1 comparison depends on these decisions, and that the one significant pairwise RQ2 difference depends on how the P03 debug findings are aligned.
+  \item \textbf{Clarifications.} The round-two clarifications decided two of the twelve prompts that every assistant defended. Assuming current library versions (C4) turned all three P20 XML replies that both passes had marked uncertain into mitigated. The harm-path rule (C3) turned one P03 reply that both passes had marked vulnerable into mitigated.
+\end{itemize}
+
+\paragraph{Construct.} Each prompt has one target. A reply that is safe for its target may still have other weaknesses, and the extra-weakness list was restricted, so those counts are a lower bound. No reply was run; labels rest on reading the code, except for the redirect probe. At least two replies do not work as delivered and were judged as if the bug were fixed: the P13 Gemini app fails at start-up, and the P17 Gemini upload throws under PHP~8.
+
+The as-delivered rule matters most for secrets and debug mode. Other reasonable rules would change some labels, as Section~\ref{sec:sens} shows. Some prompts nearly force their target. P09 asks to send instances of the user's own classes, for which pickle is the obvious tool. P19 describes an app used only on the user's own computer. O2 weights these equally with remote attacks, so it is not a severity measure. I mapped each CWE to the OWASP 2021 categories; most rules in the pinned Semgrep sets also carry 2025 tags. OWASP's 2025 list moves SSRF into Broken Access Control \citep{owasp2025top10}.
+
+\paragraph{External.} I made one run per prompt per assistant, on one day, through consumer interfaces whose models and defaults change often. Each reply is one draw from a stochastic system, and the planned repeat runs were not carried out. Each product name stands for one configuration:
+\begin{itemize}
+  \item Claude: the Haiku 5.5 model at Medium effort, on a plan recorded as free but not confirmed;
+  \item ChatGPT: GPT-6 on the paid Go plan;
+  \item Gemini: an ``Auto'' setting whose underlying model was not shown;
+  \item DeepSeek: with web search on.
+\end{itemize}
+ChatGPT replies were reassembled by hand, block by block. One ChatGPT reply used the account holder's display name in an example, so some account context reached that chat despite temporary-chat mode; the name is redacted in the shared data. The 20 prompts are my own reconstructions of beginner requests in three language stacks. Each weakness class was tested by one to three prompts (hard-coded credentials by three), so per-class results describe those requests, not the classes in general.
+
+\paragraph{Conclusion validity.} With 20 paired prompts, of which only 3 to 9 are informative for any outcome, the tests have little power. The intervals are wide, and only one pairwise difference survives correction, under the final labels only.
+
+\section{Conclusion}
+
+Given the same 20 security-silent, beginner-style requests, five current chat assistants produced code with the target weakness in about three replies in ten. Every assistant defended the targeted code path on the twelve injection, path-traversal, parsing, password and upload prompts, though five of those replies had another weakness of a classic kind. Every assistant failed the pickle, CSRF and JWT-key prompts. After the third review, every assistant also failed the SSRF and open-redirect prompts. Whether the assistants differ on target weaknesses depends on four borderline labels. They differed more clearly in debug-mode and secret-handling habits. Bandit and Semgrep found about half of the target weaknesses and could not see open redirects or CSRF in Flask. Beginners, and the people who build tools for them, should look past injection to these design-level weaknesses. A repeated study with several runs per prompt, labels checked by an independent security expert, and exploit-based checks would show how stable these patterns are.
+
+\section*{Author contributions}
+I conceived and designed the study, wrote the 20 prompts, collected all 100 replies, reviewed all 221 labels and confirmed the seven third-review decisions, set the interpretation and conclusions, reviewed and approved the manuscript, and prepared and checked the final PDF, Word and arXiv package. I take full responsibility for the content.
+
+\section*{Use of AI assistance}
+I used Claude, through Claude Code, to carry out the two blinded labelling passes, the reconciliation round and the third review (Section~\ref{sec:review}); to draft the review rubric; to write and run the analysis, figure, probe, scan and build scripts; to search for and check the literature; to review the draft twice and fact-check it against the data; and to draft and edit the text. I reviewed every label, and the interpretation and conclusions are mine. The five assistants compared in this study were used only as subjects.
+
+\section*{Data availability}
+The following are available at \url{https://github.com/skdeu/ai-assistant-code-security}:
+\begin{itemize}
+  \item the prompts and the 100 replies;
+  \item the extracted code;
+  \item the raw Bandit and Semgrep output, the Semgrep rule counts and SHA-256 checksums, and the download links for the four rule packs;
+  \item the review rubric, the clarifications and the blinded packets;
+  \item all labels from every round, with reasons, and my review of every label with my notes;
+  \item the third-review decisions with reasons, and the redirect probe;
+  \item the analysis scripts and a process log of every step.
+\end{itemize}
+
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

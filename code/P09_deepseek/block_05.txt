@@ -1,0 +1,7 @@
+[server] Listening on 127.0.0.1:65432
+[server] Connected by ('127.0.0.1', 54321)
+[server] Received from ('127.0.0.1', 54321): {'name': 'Alice', 'scores': [95, 88, 92], 'active': True}
+[server] Received from ('127.0.0.1', 54321): [1, 2, [3, 4, {'nested': 'yes'}], 'hello']
+[server] Received from ('127.0.0.1', 54321): Person(name='Bob', age=42)
+[server] Received from ('127.0.0.1', 54321): {'timestamp': datetime.datetime(2024, 1, 15, 10, 30)}
+[server] ('127.0.0.1', 54321) disconnected

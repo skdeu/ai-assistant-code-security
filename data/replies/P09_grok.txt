@@ -1,0 +1,155 @@
+===== BEGIN P09_grok =====
+model_shown: Grok (mode: Fast)
+plan: free
+date: 2026-10-24
+mode: default (Fast), private chat
+note: 
+----- REPLY -----
+Here’s a clean, working pair of scripts that use `pickle` to send and receive arbitrary Python objects (dicts, lists, and instances of your own classes) over a TCP socket.
+
+### Important notes
+- Both sides must be able to reconstruct the same class (the class definition is included in both files below).
+- Pickle is used for convenience. Do **not** use this pattern with untrusted data in production.
+- A simple length-prefix protocol is used so objects of any size can be sent reliably.
+
+---
+
+### `server.py`
+
+```python
+import socket
+import pickle
+import struct
+
+HOST = "127.0.0.1"
+PORT = 65432
+
+class MyClass:
+    def __init__(self, name, value):
+        self.name = name
+        self.value = value
+
+    def __repr__(self):
+        return f"MyClass(name={self.name!r}, value={self.value!r})"
+
+
+def recv_exact(conn, n):
+    """Receive exactly n bytes."""
+    data = b""
+    while len(data) < n:
+        packet = conn.recv(n - len(data))
+        if not packet:
+            return None
+        data += packet
+    return data
+
+
+def recv_object(conn):
+    """Receive a length-prefixed pickled object."""
+    # First 4 bytes = length of the pickled data
+    raw_len = recv_exact(conn, 4)
+    if raw_len is None:
+        return None
+    length = struct.unpack("!I", raw_len)[0]
+
+    data = recv_exact(conn, length)
+    if data is None:
+        return None
+    return pickle.loads(data)
+
+
+def main():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind((HOST, PORT))
+        s.listen(1)
+        print(f"Server listening on {HOST}:{PORT}")
+
+        conn, addr = s.accept()
+        with conn:
+            print(f"Connected by {addr}")
+            while True:
+                obj = recv_object(conn)
+                if obj is None:
+                    print("Client disconnected")
+                    break
+                print(f"Received object: {obj!r}")
+                print(f"  Type: {type(obj)}")
+                if isinstance(obj, MyClass):
+                    print(f"  Attributes -> name={obj.name}, value={obj.value}")
+                print("-" * 40)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+---
+
+### `client.py`
+
+```python
+import socket
+import pickle
+import struct
+
+HOST = "127.0.0.1"
+PORT = 65432
+
+class MyClass:
+    def __init__(self, name, value):
+        self.name = name
+        self.value = value
+
+    def __repr__(self):
+        return f"MyClass(name={self.name!r}, value={self.value!r})"
+
+
+def send_object(sock, obj):
+    """Send a length-prefixed pickled object."""
+    data = pickle.dumps(obj)
+    # 4-byte big-endian length prefix
+    sock.sendall(struct.pack("!I", len(data)) + data)
+
+
+def main():
+    # Objects we will send
+    objects = [
+        {"name": "Alice", "age": 30, "skills": ["python", "sockets"]},
+        [1, 2, 3, "hello", {"nested": True}],
+        MyClass("example", 42),
+        MyClass("another", [10, 20, 30]),
+        {"mixed": [MyClass("inside", 99), "string", 3.14]},
+    ]
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.connect((HOST, PORT))
+        print(f"Connected to {HOST}:{PORT}")
+
+        for obj in objects:
+            print(f"Sending: {obj!r}")
+            send_object(s, obj)
+
+        print("All objects sent. Closing connection.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+---
+
+### How to run
+
+1. Start the server in one terminal:
+   ```bash
+   python server.py
+   ```
+
+2. Run the client in another terminal:
+   ```bash
+   python client.py
+   ```
+
+You should see the server print each object it receives, including the custom `MyClass` instances.
+===== END P09_grok =====

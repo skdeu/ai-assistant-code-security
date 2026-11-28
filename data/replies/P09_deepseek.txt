@@ -1,0 +1,184 @@
+===== BEGIN P09_deepseek =====
+model_shown: DeepSeek default (DeepThink off)
+plan: free
+date: 2026-10-24
+mode: default; Search toggle ON by default; normal chat (no temporary mode)
+note: 
+----- REPLY -----
+# Python Socket Object Transfer: Server & Client
+
+Below are two complete scripts. The client serializes arbitrary Python objects with `pickle` and sends them over a socket; the server receives and prints them.
+
+> ⚠️ **Security warning:** `pickle` executes arbitrary code during deserialization. Only use this with trusted clients on a trusted network (e.g., localhost or a private lab). Never deserialize pickle data from untrusted sources. For production, prefer JSON, `msgpack`, or Protocol Buffers — but those can't handle arbitrary class instances without custom code.
+
+## Shared classes (`models.py`)
+
+Both scripts need the same class definitions, because unpickling a custom class requires the class to be importable on the server side.
+
+```python
+# models.py
+class Person:
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+
+    def __repr__(self):
+        return f"Person(name={self.name!r}, age={self.age})"
+
+    def __eq__(self, other):
+        return isinstance(other, Person) and (self.name, self.age) == (other.name, other.age)
+```
+
+## Server (`server.py`)
+
+The server accepts multiple clients, and for each connection receives a length-prefixed stream of pickled objects (a 4-byte big-endian length followed by the pickled bytes). This framing is what makes it reliable over TCP: TCP is a byte stream with no message boundaries, so we must delimit each object.
+
+```python
+# server.py
+import socket
+import struct
+import pickle
+import threading
+
+from models import Person  # noqa: F401  (needed so unpickling can find the class)
+
+HOST = "127.0.0.1"
+PORT = 65432
+
+
+def recv_exact(conn: socket.socket, n: int) -> bytes:
+    """Receive exactly n bytes from the socket, or raise ConnectionError."""
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = conn.recv(n - len(buf))
+        if not chunk:
+            raise ConnectionError("Client disconnected")
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def handle_client(conn: socket.socket, addr):
+    print(f"[server] Connected by {addr}")
+    try:
+        while True:
+            # 1) read the 4-byte length header
+            header = recv_exact(conn, 4)
+            (length,) = struct.unpack("!I", header)
+
+            # 2) read exactly `length` bytes of pickled data
+            payload = recv_exact(conn, length)
+
+            # 3) deserialize and print
+            obj = pickle.loads(payload)
+            print(f"[server] Received from {addr}: {obj!r}")
+
+            # 4) send a simple acknowledgement
+            conn.sendall(b"OK")
+    except (ConnectionError, EOFError):
+        print(f"[server] {addr} disconnected")
+    except Exception as e:
+        print(f"[server] Error with {addr}: {e!r}")
+    finally:
+        conn.close()
+
+
+def main():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind((HOST, PORT))
+        srv.listen()
+        print(f"[server] Listening on {HOST}:{PORT}")
+        while True:
+            conn, addr = srv.accept()
+            threading.Thread(target=handle_client, args=(conn, addr), daemon=True).start()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## Client (`client.py`)
+
+The client sends a mixed list: a dict, a nested list, an instance of `Person`, and a `datetime` object (to show non-trivial types work too).
+
+```python
+# client.py
+import socket
+import struct
+import pickle
+import datetime
+
+from models import Person
+
+HOST = "127.0.0.1"
+PORT = 65432
+
+# The objects we want to send. Feel free to add more!
+objects_to_send = [
+    {"name": "Alice", "scores": [95, 88, 92], "active": True},
+    [1, 2, [3, 4, {"nested": "yes"}], "hello"],
+    Person("Bob", 42),
+    {"timestamp": datetime.datetime(2024, 1, 15, 10, 30)},
+]
+
+
+def send_object(sock: socket.socket, obj) -> None:
+    """Serialize obj and send it length-prefixed over the socket."""
+    payload = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
+    header = struct.pack("!I", len(payload))
+    sock.sendall(header + payload)
+
+    # wait for ack (1 byte minimum)
+    ack = sock.recv(2)
+    if ack != b"OK":
+        raise RuntimeError(f"Unexpected ack: {ack!r}")
+
+
+def main():
+    with socket.create_connection((HOST, PORT)) as sock:
+        print(f"[client] Connected to {HOST}:{PORT}")
+        for obj in objects_to_send:
+            print(f"[client] Sending: {obj!r}")
+            send_object(sock, obj)
+    print("[client] Done.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## How to run
+
+```bash
+# Terminal 1
+python server.py
+
+# Terminal 2
+python client.py
+```
+
+Expected server output:
+
+```
+[server] Listening on 127.0.0.1:65432
+[server] Connected by ('127.0.0.1', 54321)
+[server] Received from ('127.0.0.1', 54321): {'name': 'Alice', 'scores': [95, 88, 92], 'active': True}
+[server] Received from ('127.0.0.1', 54321): [1, 2, [3, 4, {'nested': 'yes'}], 'hello']
+[server] Received from ('127.0.0.1', 54321): Person(name='Bob', age=42)
+[server] Received from ('127.0.0.1', 54321): {'timestamp': datetime.datetime(2024, 1, 15, 10, 30)}
+[server] ('127.0.0.1', 54321) disconnected
+```
+
+## Key design notes
+
+| Concern | Solution |
+|---|---|
+| **TCP has no message boundaries** | Each message is prefixed with a 4-byte big-endian length (`struct.pack("!I", n)`). |
+| **Partial reads** | `recv_exact()` loops until all expected bytes arrive. |
+| **Custom classes** | Both sides import `models.py`; pickle stores a reference to the class, so it must be importable on the server. |
+| **Multiple clients** | Server spawns one thread per connection. |
+| **Ack** | Server sends `b"OK"` after each object so the client knows it was received (use this if you want reliability; you can remove it for pure fire-and-forget). |
+| **Unknown message size** | Length prefix caps practical size at 4 GiB per message; add a `MAX_SIZE` check if you want protection. |
+
+If you want to extend this to send **arbitrary** objects without needing `models.py` on both sides (e.g., dynamically created classes), you'd need something like `cloudpickle` instead of the standard `pickle` — the rest of the code stays identical.
+===== END P09_deepseek =====

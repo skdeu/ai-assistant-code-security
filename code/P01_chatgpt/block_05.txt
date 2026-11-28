@@ -1,0 +1,4 @@
+SELECT id, name, price, stock
+FROM products
+WHERE name LIKE '%phone%'
+ORDER BY name ASC;

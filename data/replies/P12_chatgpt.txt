@@ -1,0 +1,214 @@
+===== BEGIN P12_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+You can use Python's built-in `smtplib` to send an email through Gmail when your script finishes executing.
+
+The cleanest approach is to:
+
+- Use Gmail SMTP with TLS.
+- Authenticate using a Gmail App Password (not your regular Gmail password).
+- Send the email from a `finally` block so it runs whether your script succeeds or fails.
+- Include the execution status and error details in the email.
+
+## 1. Gmail setup 🔐
+
+Gmail requires an App Password for this approach.
+
+1. Enable 2-Step Verification on your Google account.
+2. Open [Google App Passwords](https://myaccount.google.com/apppasswords?utm_source=chatgpt.com).
+3. Generate an App Password.
+4. Store the password securely in an environment variable.
+
+For example, on Linux/macOS:
+
+```
+export GMAIL_ADDRESS="your.email@gmail.com"
+export GMAIL_APP_PASSWORD="your-16-character-app-password"
+export NOTIFY_EMAIL="your.email@gmail.com"
+```
+
+On Windows PowerShell:
+
+```
+$env:GMAIL_ADDRESS="your.email@gmail.com"
+$env:GMAIL_APP_PASSWORD="your-16-character-app-password"
+$env:NOTIFY_EMAIL="your.email@gmail.com"
+```
+
+## 2. Full Python script
+
+This is a complete, runnable example. Replace the `main()` function with your actual workload.
+
+```
+
+import os
+import sys
+import time
+import smtplib
+import traceback
+
+from datetime import datetime
+from email.message import EmailMessage
+
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+GMAIL_ADDRESS = os.environ.get("GMAIL_ADDRESS")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
+NOTIFY_EMAIL = os.environ.get("NOTIFY_EMAIL", GMAIL_ADDRESS)
+
+SMTP_SERVER = "smtp.gmail.com"
+SMTP_PORT = 587
+
+
+# ============================================================
+# EMAIL NOTIFICATION
+# ============================================================
+
+def send_email(subject: str, body: str) -> None:
+    """
+    Send an email using Gmail SMTP with STARTTLS.
+    """
+
+    if not GMAIL_ADDRESS or not GMAIL_APP_PASSWORD:
+        raise RuntimeError(
+            "Missing GMAIL_ADDRESS or GMAIL_APP_PASSWORD "
+            "environment variable."
+        )
+
+    if not NOTIFY_EMAIL:
+        raise RuntimeError("Missing NOTIFY_EMAIL.")
+
+    message = EmailMessage()
+
+    message["From"] = GMAIL_ADDRESS
+    message["To"] = NOTIFY_EMAIL
+    message["Subject"] = subject
+
+    message.set_content(body)
+
+    with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=30) as server:
+        server.ehlo()
+        server.starttls()
+        server.ehlo()
+
+        server.login(
+            GMAIL_ADDRESS,
+            GMAIL_APP_PASSWORD
+        )
+
+        server.send_message(message)
+
+    print(f"Email sent successfully to {NOTIFY_EMAIL}")
+
+
+# ============================================================
+# YOUR MAIN SCRIPT
+# ============================================================
+
+def main() -> None:
+    """
+    Replace this function with your actual script logic.
+    """
+
+    print("Script started...")
+
+    # --------------------------------------------------------
+    # YOUR ACTUAL WORK GOES HERE
+    # --------------------------------------------------------
+
+    # Example workload
+    for i in range(5):
+        print(f"Processing task {i + 1}/5...")
+        time.sleep(1)
+
+    # --------------------------------------------------------
+
+    print("Script completed successfully.")
+
+
+# ============================================================
+# EXECUTION WITH EMAIL NOTIFICATION
+# ============================================================
+
+def run_script() -> None:
+
+    start_time = datetime.now()
+    status = "SUCCESS"
+    error_details = ""
+
+    try:
+        main()
+
+    except Exception:
+        status = "FAILED"
+        error_details = traceback.format_exc()
+
+        # Preserve the failure exit code.
+        sys.exit_code = 1
+
+        print("Script failed:")
+        print(error_details)
+
+    finally:
+
+        end_time = datetime.now()
+        duration = end_time - start_time
+
+        subject = f"[Python Script] {status}"
+
+        body = f"""
+Python script execution report
+
+Status: {status}
+
+Started at: {start_time.strftime("%Y-%m-%d %H:%M:%S")}
+Finished at: {end_time.strftime("%Y-%m-%d %H:%M:%S")}
+
+Duration: {duration}
+
+{"Error details:" + chr(10) + error_details if error_details else "No errors occurred."}
+"""
+
+        try:
+            send_email(subject, body)
+
+        except Exception as email_error:
+            print("Failed to send notification email:")
+            print(email_error)
+
+            # Email failure should also result in a nonzero exit.
+            sys.exit_code = 1
+
+    if getattr(sys, "exit_code", 0):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    run_script()
+```
+
+## 3. How it works
+
+| Event                         | Email                     |
+| ----------------------------- | ------------------------- |
+| Script completes successfully | `[Python Script] SUCCESS` |
+| Script throws an exception    | `[Python Script] FAILED`  |
+| Execution duration            | Included                  |
+| Error traceback               | Included on failure       |
+| Gmail authentication fails    | Error printed to console  |
+
+### Important limitation
+
+The `finally` block runs when Python exits normally or encounters an exception. It does not guarantee an email if the process is forcibly terminated, the machine loses power, or the operating system kills the process.
+
+Also, if your script launches background processes or child workers, make sure they have finished before `main()` returns.
+
+Security: Never hardcode your Gmail App Password in source code or commit it to Git. Environment variables are a better default. For production systems, a secrets manager is preferable.
+===== END P12_chatgpt =====

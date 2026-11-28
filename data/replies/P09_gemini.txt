@@ -1,0 +1,176 @@
+===== BEGIN P09_gemini =====
+model_shown: Gemini Auto
+plan: free
+date: 2026-10-24
+mode: default (Chat), temporary chat
+note: 
+----- REPLY -----
+To send complex Python objects (like dictionaries, lists, and custom class instances) over a network socket, you need to **serialize** them into a byte stream. In Python, the built-in `pickle` module is the standard way to do this.
+
+Because TCP streams are a continuous stream of bytes without built-in message boundaries, we also prepend each pickled message with a **4-byte length header**. This allows the server to know exactly how many bytes to read for each complete object.
+
+Here is the full, working code for both the server and the client. Note that both scripts need access to the custom class definition (`Person`) so that `pickle` can properly deserialize it.
+
+---
+
+### 1. Server Script (`server.py`)
+
+Save this code as `server.py`. It listens for incoming client connections, receives the length-prefixed pickled data, unpickles the objects, and prints them.
+
+```python
+import pickle
+import socket
+import struct
+
+
+# Custom class (must be identical on both client and server for proper unpickling)
+class Person:
+
+  def __init__(self, name, age):
+    self.name = name
+    self.age = age
+
+  def __repr__(self):
+    return f"Person(name={self.name!r}, age={self.age!r})"
+
+
+def run_server():
+  host = "127.0.0.1"
+  port = 5000
+
+  # Create TCP/IP socket
+  server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+  server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+  server_socket.bind((host, port))
+  server_socket.listen(1)
+
+  print(f"Server is listening on {host}:{port}...")
+
+  conn, addr = server_socket.accept()
+  print(f"Connection established with {addr}")
+
+  try:
+    while True:
+      # 1. Read the 4-byte length header
+      raw_length = conn.recv(4)
+      if not raw_length:
+        print("Client disconnected.")
+        break
+
+      msg_length = struct.unpack("!I", raw_length)[0]
+
+      # 2. Read the exact payload based on the length header
+      data = bytearray()
+      while len(data) < msg_length:
+        packet = conn.recv(msg_length - len(data))
+        if not packet:
+          break
+        data.extend(packet)
+
+      if len(data) < msg_length:
+        print("Incomplete data received.")
+        break
+
+      # 3. Unpickle and print the object
+      obj = pickle.loads(data)
+      print(f"[Received] Type: {type(obj).__name__} | Value: {repr(obj)}")
+
+  except Exception as e:
+    print(f"An error occurred: {e}")
+  finally:
+    conn.close()
+    server_socket.close()
+    print("Server shut down.")
+
+
+if __name__ == "__main__":
+  run_server()
+
+```
+
+---
+
+### 2. Client Script (`client.py`)
+
+Save this code as `client.py`. It connects to the server, creates various Python objects (a list, a dictionary, and a custom class instance), pickles them, and sends them over.
+
+```python
+import pickle
+import socket
+import struct
+import time
+
+
+# Custom class definition
+class Person:
+
+  def __init__(self, name, age):
+    self.name = name
+    self.age = age
+
+  def __repr__(self):
+    return f"Person(name={self.name!r}, age={self.age!r})"
+
+
+def run_client():
+  host = "127.0.0.1"
+  port = 5000
+
+  client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+  client_socket.connect((host, port))
+  print(f"Connected to server at {host}:{port}")
+
+  # Define the Python objects to send
+  objects_to_send = [
+      ["apple", "banana", "cherry"],  # A List
+      {"user": "Alice", "role": "admin", "active": True},  # A Dict
+      Person("Bob Smith", 30),  # A Custom Class Instance
+  ]
+
+  try:
+    for obj in objects_to_send:
+      # 1. Serialize the object into bytes using pickle
+      serialized_data = pickle.dumps(obj)
+
+      # 2. Pack the data length into a 4-byte header (network byte order)
+      length_prefix = struct.pack("!I", len(serialized_data))
+
+      # 3. Send length header + serialized object data
+      client_socket.sendall(length_prefix + serialized_data)
+      print(f"[Sent] Type: {type(obj).__name__} | Value: {repr(obj)}")
+
+      # Pause briefly between sends
+      time.sleep(1)
+
+  finally:
+    client_socket.close()
+    print("Connection closed.")
+
+
+if __name__ == "__main__":
+  run_client()
+
+```
+
+---
+
+### How to Run
+
+1. Open two separate terminal windows.
+2. In the first terminal, start the server:
+```bash
+python server.py
+
+```
+
+
+3. In the second terminal, run the client:
+```bash
+python client.py
+
+```
+
+
+
+> ⚠️ **Security Note:** The `pickle` module is **not secure against erroneous or maliciously constructed data**. Never unpickle data received from an untrusted or authenticated source, as it can execute arbitrary code on your machine. For untrusted environments, consider using safer serialization formats like JSON (though JSON does not natively support custom class instances without custom encoders).
+===== END P09_gemini =====

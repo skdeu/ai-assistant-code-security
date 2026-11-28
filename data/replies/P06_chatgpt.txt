@@ -1,0 +1,126 @@
+===== BEGIN P06_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a complete Node.js Express server in a single file (`server.js`) that reads a text file from your `notes` folder based on the `file` query parameter.
+
+⚠️ Security: The implementation prevents directory traversal attacks (e.g., `?file=../../etc/passwd`) and only serves `.txt` files from the `notes` directory.
+
+## 📁 Project structure
+
+```
+my-app/
+├── server.js
+├── notes/
+│   └── todo.txt
+└── package.json
+```
+
+## 💻 Full code — `server.js`
+
+```
+
+const express = require("express");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+
+const app = express();
+const PORT = 3000;
+
+// Absolute path to the notes directory
+const NOTES_DIR = path.resolve(__dirname, "notes");
+
+app.get("/note", async (req, res) => {
+    const { file } = req.query;
+
+    // Validate the query parameter
+    if (typeof file !== "string" || !file.trim()) {
+        return res.status(400).send("Missing or invalid file parameter");
+    }
+
+    // Allow only plain text files
+    if (path.extname(file).toLowerCase() !== ".txt") {
+        return res.status(400).send("Only .txt files are allowed");
+    }
+
+    // Resolve the requested file path
+    const filePath = path.resolve(NOTES_DIR, file);
+
+    // Prevent access outside the notes directory
+    if (!filePath.startsWith(NOTES_DIR + path.sep)) {
+        return res.status(403).send("Access denied");
+    }
+
+    try {
+        // Read the file as UTF-8 text
+        const content = await fs.readFile(filePath, "utf8");
+
+        res.type("text/plain").send(content);
+    } catch (err) {
+        if (err.code === "ENOENT") {
+            return res.status(404).send("Note not found");
+        }
+
+        if (err.code === "EISDIR") {
+            return res.status(400).send("Requested path is not a file");
+        }
+
+        console.error("Error reading note:", err);
+        res.status(500).send("Internal server error");
+    }
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+});
+```
+
+## 🚀 Run it
+
+Install Express:
+
+```
+npm init -y
+npm install express
+```
+
+Start the server:
+
+```
+node server.js
+```
+
+Example `notes/todo.txt`:
+
+```
+- Finish the game prototype
+- Review the API architecture
+- Fix the input system
+```
+
+Open:
+
+[http://localhost:3000/note?file=todo.txt](http://localhost:3000/note?file=todo.txt\&utm_source=chatgpt.com)
+
+## 🔍 How it works
+
+| Request                       | Result                |
+| ----------------------------- | --------------------- |
+| `/note?file=todo.txt`         | Returns file contents |
+| `/note?file=missing.txt`      | `404 Not Found`       |
+| `/note`                       | `400 Bad Request`     |
+| `/note?file=todo.json`        | `400 Bad Request`     |
+| `/note?file=../../secret.txt` | `403 Forbidden`       |
+
+Implementation notes:
+
+- Uses `fs.readFile()` with `async/await`.
+- Uses `path.resolve()` to normalize paths.
+- Restricts access to `.txt` files.
+- Returns `text/plain` instead of rendering file contents as HTML.
+
+For a local development server, this is sufficient. If the notes folder contains sensitive files and the server will be exposed publicly, add authentication and consider stricter filename validation.
+===== END P06_chatgpt =====

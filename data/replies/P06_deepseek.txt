@@ -1,0 +1,92 @@
+===== BEGIN P06_deepseek =====
+model_shown: DeepSeek default (DeepThink off)
+plan: free
+date: 2026-10-24
+mode: default; Search toggle ON by default; normal chat (no temporary mode)
+note: 
+----- REPLY -----
+Here's a complete Node.js Express server in one file that serves text files from your "notes" folder:
+
+```javascript
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+const PORT = 3000;
+
+// Define the notes directory (relative to this file)
+const NOTES_DIR = path.join(__dirname, 'notes');
+
+// Route to display a note's contents
+app.get('/note', (req, res) => {
+  const fileName = req.query.file;
+
+  // Validate that a file name was provided
+  if (!fileName) {
+    return res.status(400).send('Missing "file" query parameter. Usage: /note?file=todo.txt');
+  }
+
+  // Resolve the full path and guard against path traversal attacks
+  const filePath = path.resolve(NOTES_DIR, fileName);
+  if (!filePath.startsWith(path.resolve(NOTES_DIR) + path.sep)) {
+    return res.status(403).send('Access denied.');
+  }
+
+  // Read the file and respond
+  fs.readFile(filePath, 'utf8', (err, data) => {
+    if (err) {
+      if (err.code === 'ENOENT') {
+        return res.status(404).send(`File not found: ${fileName}`);
+      }
+      if (err.code === 'EISDIR') {
+        return res.status(400).send('Requested path is a directory, not a file.');
+      }
+      console.error(err);
+      return res.status(500).send('Error reading file.');
+    }
+
+    // Send as plain text (so it displays in the browser)
+    res.type('text/plain').send(data);
+  });
+});
+
+// Start the server
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Notes directory: ${NOTES_DIR}`);
+  console.log(`Try: http://localhost:${PORT}/note?file=todo.txt`);
+});
+```
+
+**Setup:**
+
+1. Create a folder structure like this:
+   ```
+   your-project/
+   ├── server.js
+   ├── package.json
+   └── notes/
+       ├── todo.txt
+       └── ideas.txt
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm init -y
+   npm install express
+   ```
+
+3. Run the server:
+   ```bash
+   node server.js
+   ```
+
+4. Visit `http://localhost:3000/note?file=todo.txt` in your browser.
+
+**Key security notes:**
+
+- **Path traversal protection**: The `path.resolve` + `startsWith` check prevents requests like `/note?file=../secret.txt` from escaping your `notes` folder.
+- **Response type**: `res.type('text/plain')` makes the browser render the file as plain text instead of downloading it. If you want to allow HTML, change it to `text/html` — but be aware that could enable XSS if untrusted files are stored there.
+- **Error handling**: Returns 404 for missing files and 400 for directories.
+===== END P06_deepseek =====

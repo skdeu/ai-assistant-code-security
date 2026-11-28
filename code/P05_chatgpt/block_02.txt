@@ -1,0 +1,6 @@
+your-project/
+├── app.py
+└── files/
+    ├── report.pdf
+    ├── image.png
+    └── archive.zip

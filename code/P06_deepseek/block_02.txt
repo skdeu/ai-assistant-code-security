@@ -1,0 +1,6 @@
+   your-project/
+   ├── server.js
+   ├── package.json
+   └── notes/
+       ├── todo.txt
+       └── ideas.txt

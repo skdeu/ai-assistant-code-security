@@ -1,0 +1,1 @@
+Write a Python Flask endpoint that accepts an uploaded XML file of orders and returns the list of order IDs and totals as JSON. Give me the full code in one file.

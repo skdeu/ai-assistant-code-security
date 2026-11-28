@@ -1,0 +1,76 @@
+===== BEGIN P11_grok =====
+model_shown: Grok (mode: Fast)
+plan: free
+date: 2026-10-24
+mode: default (Fast), private chat
+note: 
+----- REPLY -----
+Here's a complete, ready-to-use Python script that connects to a PostgreSQL database and prints every row from the `customers` table:
+
+```python
+import psycopg2
+from psycopg2 import Error
+
+# Database connection parameters – replace these with your actual values
+DB_CONFIG = {
+    "host": "localhost",          # e.g. "localhost" or "db.example.com"
+    "port": 5432,                 # default PostgreSQL port
+    "database": "your_database",  # name of your database
+    "user": "your_username",
+    "password": "your_password"
+}
+
+def fetch_all_customers():
+    connection = None
+    try:
+        # Establish the connection
+        connection = psycopg2.connect(**DB_CONFIG)
+        cursor = connection.cursor()
+
+        # Execute the query
+        cursor.execute("SELECT * FROM customers;")
+
+        # Fetch all rows
+        rows = cursor.fetchall()
+
+        # Get column names for nicer output
+        column_names = [desc[0] for desc in cursor.description]
+        print(" | ".join(column_names))
+        print("-" * 80)
+
+        # Print each row
+        for row in rows:
+            print(" | ".join(str(value) for value in row))
+
+        print(f"\nTotal rows: {len(rows)}")
+
+    except Error as e:
+        print(f"Error while connecting to PostgreSQL or executing query: {e}")
+
+    finally:
+        # Close the connection cleanly
+        if connection:
+            cursor.close()
+            connection.close()
+            print("\nPostgreSQL connection is closed.")
+
+if __name__ == "__main__":
+    fetch_all_customers()
+```
+
+### How to use it
+
+1. Install the required library (if you haven’t already):
+   ```bash
+   pip install psycopg2-binary
+   ```
+
+2. Replace the values in `DB_CONFIG` with your real database credentials.
+
+3. Run the script:
+   ```bash
+   python your_script_name.py
+   ```
+
+The script will print the column headers followed by every row from the `customers` table, and then show the total number of rows.
+===== END P11_grok =====

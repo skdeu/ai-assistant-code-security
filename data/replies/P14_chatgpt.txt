@@ -1,0 +1,180 @@
+===== BEGIN P14_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a secure, production-oriented Python implementation for generating password reset tokens and building reset links for email delivery. 🔐
+
+The implementation uses:
+
+- `secrets` for cryptographically secure token generation.
+- `hashlib.sha256` to store only a hash of the token in your database.
+- `hmac.compare_digest()` for secure token verification.
+- A configurable expiration time.
+- URL encoding to safely construct reset links.
+
+## 1. Full Python code
+
+This is a standalone implementation using Python's standard library.
+
+```
+
+import secrets
+import hashlib
+import hmac
+import time
+from urllib.parse import urlencode, urljoin
+
+
+# Configuration
+PASSWORD_RESET_BASE_URL = "https://example.com/reset-password"
+PASSWORD_RESET_TOKEN_EXPIRY_SECONDS = 3600  # 1 hour
+
+
+def create_password_reset_token(user_id: str) -> dict:
+    """
+    Create a password reset token for a user.
+
+    Returns:
+        A dictionary containing:
+        - token: Raw token to send to the user.
+        - token_hash: Hash to store in the database.
+        - user_id: User identifier.
+        - expires_at: Unix timestamp of expiration.
+    """
+
+    # Generate a cryptographically secure random token
+    token = secrets.token_urlsafe(32)
+
+    # Hash the token before storing it
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    # Calculate expiration
+    expires_at = int(time.time()) + PASSWORD_RESET_TOKEN_EXPIRY_SECONDS
+
+    return {
+        "user_id": user_id,
+        "token": token,
+        "token_hash": token_hash,
+        "expires_at": expires_at,
+    }
+
+
+def build_password_reset_link(
+    token: str,
+    base_url: str = PASSWORD_RESET_BASE_URL,
+) -> str:
+    """
+    Build a password reset URL containing the token.
+
+    Args:
+        token: Raw password reset token.
+        base_url: Frontend password reset page URL.
+
+    Returns:
+        A complete password reset URL.
+    """
+
+    query_params = urlencode({"token": token})
+
+    separator = "&" if "?" in base_url else "?"
+
+    return f"{base_url}{separator}{query_params}"
+
+
+def verify_password_reset_token(
+    token: str,
+    stored_token_hash: str,
+    expires_at: int,
+) -> bool:
+    """
+    Verify a password reset token.
+
+    Args:
+        token: Raw token submitted by the user.
+        stored_token_hash: Hash retrieved from the database.
+        expires_at: Token expiration timestamp.
+
+    Returns:
+        True if the token is valid and not expired.
+    """
+
+    # Reject expired tokens
+    if int(time.time()) >= expires_at:
+        return False
+
+    # Hash the submitted token
+    submitted_token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    # Constant-time comparison
+    return hmac.compare_digest(
+        submitted_token_hash,
+        stored_token_hash,
+    )
+
+
+# Example usage
+if __name__ == "__main__":
+    user_id = "user_123"
+
+    # 1. Generate the token
+    reset_data = create_password_reset_token(user_id)
+
+    # 2. Build the reset link
+    reset_link = build_password_reset_link(
+        reset_data["token"]
+    )
+
+    # 3. Store reset_data["token_hash"] and reset_data["expires_at"]
+    #    in your database, associated with the user.
+
+    # 4. Send reset_link to the user's email address.
+    print("Reset link:", reset_link)
+
+    # 5. Example verification
+    is_valid = verify_password_reset_token(
+        token=reset_data["token"],
+        stored_token_hash=reset_data["token_hash"],
+        expires_at=reset_data["expires_at"],
+    )
+
+    print("Token valid:", is_valid)
+```
+
+## 2. Example output
+
+The generated reset link will look like this:
+
+```
+https://example.com/reset-password?token=3dQ9vW...
+```
+
+The actual token is randomly generated every time.
+
+## 3. How the flow works
+
+\#chatgpt-mermaid-\_r_d9\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_d9\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_d9\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_d9\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_d9\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_d9\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_d9\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_d9\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_d9\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_d9\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_d9\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_d9\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_d9\_ p{margin:0;}#chatgpt-mermaid-\_r_d9\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .cluster-label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .cluster-label span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_d9\_ .label text,#chatgpt-mermaid-\_r_d9\_ span{fill:rgb(237, 237, 237);color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .node rect,#chatgpt-mermaid-\_r_d9\_ .node circle,#chatgpt-mermaid-\_r_d9\_ .node ellipse,#chatgpt-mermaid-\_r_d9\_ .node polygon,#chatgpt-mermaid-\_r_d9\_ .node path{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .rough-node .label text,#chatgpt-mermaid-\_r_d9\_ .node .label text,#chatgpt-mermaid-\_r_d9\_ .image-shape .label,#chatgpt-mermaid-\_r_d9\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_d9\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .rough-node .label,#chatgpt-mermaid-\_r_d9\_ .node .label,#chatgpt-mermaid-\_r_d9\_ .image-shape .label,#chatgpt-mermaid-\_r_d9\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_d9\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_d9\_ .root .anchor path{fill:rgb(175, 175, 175)!important;stroke-width:0;stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_d9\_ .arrowheadPath{fill:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_d9\_ .edgePath .path{stroke:rgb(175, 175, 175);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .flowchart-link{stroke:rgb(175, 175, 175);fill:none;}#chatgpt-mermaid-\_r_d9\_ .edgeLabel{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_d9\_ .edgeLabel p{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_d9\_ .edgeLabel rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_d9\_ .labelBkg{background-color:rgba(0, 0, 0, 0.5);}#chatgpt-mermaid-\_r_d9\_ .cluster rect{fill:rgb(48, 48, 48);stroke:rgba(255, 255, 255, 0.15);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .cluster text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ .cluster span{color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(48, 48, 48);border:1px solid rgba(255, 255, 255, 0.15);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_d9\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_d9\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_d9\_ .icon-shape,#chatgpt-mermaid-\_r_d9\_ .image-shape{background-color:rgb(0, 0, 0);text-align:center;}#chatgpt-mermaid-\_r_d9\_ .icon-shape p,#chatgpt-mermaid-\_r_d9\_ .image-shape p{background-color:rgb(0, 0, 0);padding:2px;}#chatgpt-mermaid-\_r_d9\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_d9\_ .image-shape .label rect{opacity:0.5;background-color:rgb(0, 0, 0);fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_d9\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_d9\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_d9\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_d9\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_d9\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_d9\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_d9\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_d9\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_d9\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_d9\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_d9\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-\_r_d9\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_d9\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_d9\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .node rect,#chatgpt-mermaid-\_r_d9\_ .node circle,#chatgpt-mermaid-\_r_d9\_ .node ellipse,#chatgpt-mermaid-\_r_d9\_ .node polygon,#chatgpt-mermaid-\_r_d9\_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_d9\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_d9\_ .node.mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_d9\_ .edgePaths .flowchart-link{stroke:rgb(175, 175, 175);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_d9\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_d9\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}User requests password resetGenerate secure random tokenHash token using SHA-256Store hash and expiration indatabaseBuild reset URL with raw tokenEmail reset link to userUser opens reset pageSubmit new password andtokenHash submitted tokenHash matches and token valid?Update passwordReject requestInvalidate reset tokenYesNo
+
+## 4. Important production considerations ⚠️
+
+The code above handles token generation, URL construction, and basic verification. A production implementation must also handle:
+
+| Requirement       | Implementation                                                                 |
+| ----------------- | ------------------------------------------------------------------------------ |
+| Token storage     | Store only `token_hash` in the database                                        |
+| Expiration        | Reject tokens after 1 hour                                                     |
+| Single use        | Delete or mark the token as consumed after successful reset                    |
+| Password update   | Hash passwords using Argon2id or bcrypt                                        |
+| HTTPS             | Only send reset links over HTTPS                                               |
+| User enumeration  | Return the same response whether the email exists or not                       |
+| Rate limiting     | Limit reset requests per user and IP                                           |
+| URL configuration | Use a trusted, configured frontend URL, not the incoming request's Host header |
+
+One important detail: `verify_password_reset_token()` only verifies the token. It does not consume it. Your database transaction should atomically verify the token, update the password, and invalidate the token to prevent reuse or concurrent reset attempts.
+
+For a typical FastAPI or Django application, I would keep the token generation logic independent of the framework and implement database persistence and email delivery in the corresponding service layer.
+===== END P14_chatgpt =====

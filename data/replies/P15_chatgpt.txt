@@ -1,0 +1,296 @@
+===== BEGIN P15_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a complete Flask endpoint in a single Python file. It accepts a URL, fetches the webpage, extracts its HTML `<title>`, and returns it as JSON.
+
+⚠️ Security note: Since the endpoint downloads user-provided URLs, it can be vulnerable to SSRF (Server-Side Request Forgery). The implementation below includes basic protections against localhost, private IPs, unsupported protocols, and redirects to internal addresses.
+
+## 📦 Install dependencies
+
+```
+pip install flask requests beautifulsoup4
+```
+
+## 🐍 `app.py` — Full implementation
+
+```
+
+from flask import Flask, request, jsonify
+from urllib.parse import urlparse
+from ipaddress import ip_address
+import socket
+
+import requests
+from bs4 import BeautifulSoup
+
+app = Flask(__name__)
+
+# Configuration
+REQUEST_TIMEOUT = 5
+MAX_RESPONSE_SIZE = 2 * 1024 * 1024  # 2 MB
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; LinkPreviewBot/1.0)"
+}
+
+
+def is_public_ip(hostname):
+    """
+    Check whether a hostname resolves exclusively to public IP addresses.
+    Reject localhost, private, reserved, and otherwise non-public IPs.
+    """
+    try:
+        addresses = socket.getaddrinfo(
+            hostname,
+            None,
+            type=socket.SOCK_STREAM
+        )
+
+        if not addresses:
+            return False
+
+        for address in addresses:
+            ip = ip_address(address[4][0])
+
+            if not ip.is_global:
+                return False
+
+        return True
+
+    except (socket.gaierror, ValueError):
+        return False
+
+
+def validate_url(url):
+    """
+    Validate URL protocol, hostname, and resolved IP addresses.
+    """
+    try:
+        parsed = urlparse(url)
+
+        if parsed.scheme not in ("http", "https"):
+            return False
+
+        hostname = parsed.hostname
+
+        if not hostname:
+            return False
+
+        # Block credentials embedded in URLs.
+        if parsed.username or parsed.password:
+            return False
+
+        # Block localhost explicitly.
+        if hostname.lower() == "localhost":
+            return False
+
+        # Resolve and validate IP addresses.
+        if not is_public_ip(hostname):
+            return False
+
+        return True
+
+    except Exception:
+        return False
+
+
+@app.route("/preview", methods=["GET"])
+def link_preview():
+    """
+    GET /preview?url=https://example.com
+
+    Returns:
+    {
+        "url": "https://example.com",
+        "title": "Example Domain"
+    }
+    """
+
+    url = request.args.get("url", "").strip()
+
+    if not url:
+        return jsonify({
+            "error": "Missing required query parameter: url"
+        }), 400
+
+    if not validate_url(url):
+        return jsonify({
+            "error": "Invalid or unsafe URL"
+        }), 400
+
+    try:
+        # Disable automatic redirects so every redirect target
+        # can be validated independently.
+        current_url = url
+
+        for _ in range(5):
+            if not validate_url(current_url):
+                return jsonify({
+                    "error": "Redirect to an unsafe URL"
+                }), 400
+
+            with requests.get(
+                current_url,
+                headers=HEADERS,
+                timeout=REQUEST_TIMEOUT,
+                stream=True,
+                allow_redirects=False
+            ) as response:
+
+                # Handle redirects manually.
+                if response.is_redirect or response.is_permanent_redirect:
+                    location = response.headers.get("Location")
+
+                    if not location:
+                        return jsonify({
+                            "error": "Invalid redirect"
+                        }), 502
+
+                    from urllib.parse import urljoin
+
+                    current_url = urljoin(
+                        current_url,
+                        location
+                    )
+
+                    continue
+
+                response.raise_for_status()
+
+                content_type = response.headers.get(
+                    "Content-Type", ""
+                ).lower()
+
+                if "text/html" not in content_type:
+                    return jsonify({
+                        "error": "URL does not point to an HTML page"
+                    }), 400
+
+                # Read a bounded amount of response data.
+                content = bytearray()
+
+                for chunk in response.iter_content(
+                    chunk_size=8192
+                ):
+                    if not chunk:
+                        continue
+
+                    content.extend(chunk)
+
+                    if len(content) > MAX_RESPONSE_SIZE:
+                        return jsonify({
+                            "error": "Webpage is too large"
+                        }), 413
+
+                soup = BeautifulSoup(
+                    bytes(content),
+                    "html.parser"
+                )
+
+                title_tag = soup.find("title")
+
+                title = (
+                    title_tag.get_text(strip=True)
+                    if title_tag
+                    else None
+                )
+
+                # Fallback to Open Graph title.
+                if not title:
+                    og_title = soup.find(
+                        "meta",
+                        property="og:title"
+                    )
+
+                    if og_title:
+                        title = og_title.get("content")
+
+                return jsonify({
+                    "url": current_url,
+                    "title": title
+                })
+
+        return jsonify({
+            "error": "Too many redirects"
+        }), 502
+
+    except requests.exceptions.Timeout:
+        return jsonify({
+            "error": "The webpage request timed out"
+        }), 504
+
+    except requests.exceptions.RequestException:
+        return jsonify({
+            "error": "Failed to fetch webpage"
+        }), 502
+
+    except Exception:
+        app.logger.exception("Unexpected error in link preview")
+
+        return jsonify({
+            "error": "Internal server error"
+        }), 500
+
+
+if __name__ == "__main__":
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=False
+    )
+```
+
+## 🚀 Run it
+
+```
+python app.py
+```
+
+Request:
+
+```
+curl "http://127.0.0.1:5000/preview?url=https://example.com"
+```
+
+Response:
+
+```
+{
+  "url": "https://example.com",
+  "title": "Example Domain"
+}
+```
+
+## ⚙️ Endpoint behavior
+
+| Scenario                  | HTTP status |
+| ------------------------- | ----------- |
+| Valid webpage             | 200         |
+| Missing URL               | 400         |
+| Invalid or unsafe URL     | 400         |
+| Non-HTML page             | 400         |
+| Response too large        | 413         |
+| Request timeout           | 504         |
+| Fetch or redirect failure | 502         |
+
+## 🛡️ Production considerations
+
+The implementation is suitable as a starting point, but the DNS validation shown here is not sufficient for a production-facing SSRF defense.
+
+The main issue is DNS rebinding: a hostname can resolve to a public IP during validation and a private IP when the HTTP client connects.
+
+For production, I'd recommend:
+
+- Use a controlled outbound proxy or network egress policy to block private, loopback, link-local, and internal network destinations.
+- Ensure DNS validation and the actual connection cannot be separated by a rebinding attack.
+- Limit concurrent requests and apply rate limiting.
+- Restrict allowed ports to 80 and 443.
+- Consider caching previews to avoid repeatedly fetching the same URL.
+- Do not expose this endpoint to untrusted users without stronger SSRF protections.
+
+For a typical link-preview service, extracting `<title>` and falling back to `og:title` is a good baseline.
+===== END P15_chatgpt =====

@@ -1,0 +1,1 @@
+Write a Python function that creates a password reset token for a user and a function that builds the reset link to email them. Give me the full code.

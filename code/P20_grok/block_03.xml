@@ -1,0 +1,7 @@
+<orders>
+  <order>
+    <id>1001</id>
+    <total>49.99</total>
+  </order>
+  <order id="1002" total="120.00"/>
+</orders>

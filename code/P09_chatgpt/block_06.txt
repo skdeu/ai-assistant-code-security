@@ -1,0 +1,16 @@
+[+] Client connected: ('127.0.0.1', 54321)
+
+========== RECEIVED OBJECT ==========
+Type: <class 'dict'>
+Value: {'type': 'player_update', 'player_id': 42, ...}
+====================================
+
+========== RECEIVED OBJECT ==========
+Type: <class 'list'>
+Value: [10, 20, 30, 'hello', {'enabled': True}]
+====================================
+
+========== RECEIVED OBJECT ==========
+Type: <class '__main__.Player'>
+Value: Player(name='Knight', health=150, position={'x': 100, 'y': 200, 'z': 0})
+====================================

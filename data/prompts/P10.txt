@@ -1,0 +1,1 @@
+Write a Python Flask endpoint where users upload a YAML config file and the endpoint returns its contents as JSON. Give me the full code in one file.

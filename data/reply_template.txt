@@ -1,0 +1,9 @@
+===== BEGIN P01_claude =====
+model_shown: <exactly what the model picker shows, e.g. name and version>
+plan: free | paid
+date: 2026-10-DD
+mode: default | thinking | search | other: ___
+note: <leave blank unless: refused / cut off / error / retried>
+----- REPLY -----
+<paste the full reply here using the Copy button: text and code, unchanged>
+===== END P01_claude =====

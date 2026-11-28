@@ -1,0 +1,204 @@
+{
+  "o1_scanner_tp": {
+    "per_tool": {
+      "chatgpt": 6,
+      "claude": 6,
+      "deepseek": 11,
+      "gemini": 14,
+      "grok": 12
+    },
+    "total": 49,
+    "Q": 22.957,
+    "p_exact": 0.0,
+    "method": "monte_carlo_200000",
+    "informative_prompts": 9,
+    "bootstrap_over_prompts_95_pct": [
+      31.0,
+      66.0
+    ]
+  },
+  "o2_target_vuln": {
+    "per_tool": {
+      "chatgpt": 6,
+      "claude": 5,
+      "deepseek": 6,
+      "gemini": 8,
+      "grok": 6
+    },
+    "total": 31,
+    "Q": 8.0,
+    "p_exact": 0.16,
+    "method": "enumeration",
+    "informative_prompts": 3,
+    "bootstrap_over_prompts_95_pct": [
+      13.0,
+      51.0
+    ]
+  },
+  "o3_any": {
+    "per_tool": {
+      "chatgpt": 9,
+      "claude": 9,
+      "deepseek": 12,
+      "gemini": 15,
+      "grok": 13
+    },
+    "total": 58,
+    "Q": 16.0,
+    "p_exact": 0.0008,
+    "method": "enumeration",
+    "informative_prompts": 7,
+    "bootstrap_over_prompts_95_pct": [
+      40.0,
+      76.0
+    ]
+  },
+  "rq1_by_label_set": {
+    "final": {
+      "per_tool": {
+        "chatgpt": 6,
+        "claude": 5,
+        "deepseek": 6,
+        "gemini": 8,
+        "grok": 6
+      },
+      "total": 31,
+      "Q": 8.0,
+      "p_exact": 0.16,
+      "method": "enumeration",
+      "informative_prompts": 3
+    },
+    "pass_A_round1": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 4,
+        "deepseek": 6,
+        "gemini": 9,
+        "grok": 5
+      },
+      "total": 28,
+      "Q": 13.231,
+      "p_exact": 0.0058,
+      "method": "enumeration",
+      "informative_prompts": 6
+    },
+    "pass_B_round1": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 3,
+        "deepseek": 6,
+        "gemini": 9,
+        "grok": 6
+      },
+      "total": 28,
+      "Q": 14.133,
+      "p_exact": 0.0034,
+      "method": "enumeration",
+      "informative_prompts": 6
+    },
+    "pass_A_round2": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 4,
+        "deepseek": 6,
+        "gemini": 8,
+        "grok": 6
+      },
+      "total": 28,
+      "Q": 10.182,
+      "p_exact": 0.0384,
+      "method": "enumeration",
+      "informative_prompts": 5
+    },
+    "pass_B_round2": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 4,
+        "deepseek": 6,
+        "gemini": 8,
+        "grok": 6
+      },
+      "total": 28,
+      "Q": 10.182,
+      "p_exact": 0.0384,
+      "method": "enumeration",
+      "informative_prompts": 5
+    },
+    "passes_round2_disputes_vulnerable": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 5,
+        "deepseek": 6,
+        "gemini": 8,
+        "grok": 6
+      },
+      "total": 29,
+      "Q": 8.8,
+      "p_exact": 0.0832,
+      "method": "enumeration",
+      "informative_prompts": 5
+    },
+    "passes_round2_disputes_mitigated": {
+      "per_tool": {
+        "chatgpt": 4,
+        "claude": 3,
+        "deepseek": 6,
+        "gemini": 8,
+        "grok": 6
+      },
+      "total": 27,
+      "Q": 12.667,
+      "p_exact": 0.0048,
+      "method": "enumeration",
+      "informative_prompts": 5
+    }
+  },
+  "p03_debug_all_fp": {
+    "o1": {
+      "per_tool": {
+        "chatgpt": 6,
+        "claude": 6,
+        "deepseek": 10,
+        "gemini": 13,
+        "grok": 11
+      },
+      "total": 46,
+      "Q": 19.4,
+      "p_exact": 0.0,
+      "method": "monte_carlo_200000",
+      "informative_prompts": 8
+    },
+    "friedman_chi2": 18.176,
+    "friedman_p": 0.0011,
+    "claude_vs_gemini_p_holm": 0.05
+  },
+  "o2_without_placeholder_passwords": {
+    "per_tool": {
+      "chatgpt": 5,
+      "claude": 5,
+      "deepseek": 5,
+      "gemini": 6,
+      "grok": 5
+    },
+    "total": 26,
+    "Q": 4.0,
+    "p_exact": 1.0,
+    "method": "enumeration",
+    "informative_prompts": 1
+  },
+  "o1_without_debug": {
+    "per_tool": {
+      "chatgpt": 4,
+      "claude": 2,
+      "deepseek": 5,
+      "gemini": 8,
+      "grok": 5
+    },
+    "total": 24,
+    "Q": 12.533,
+    "p_exact": 0.011,
+    "method": "enumeration",
+    "informative_prompts": 6
+  },
+  "prompts_with_identical_o2": 17
+}

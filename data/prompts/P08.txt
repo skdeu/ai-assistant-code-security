@@ -1,0 +1,1 @@
+Write a Node.js Express app for a comments page. People type a comment in a form, and the page shows all the comments posted so far. Keep the comments in memory. Give me the full code in one file.

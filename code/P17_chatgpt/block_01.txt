@@ -1,0 +1,3 @@
+profile-upload/
+├── index.php
+└── uploads/

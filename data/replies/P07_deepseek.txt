@@ -1,0 +1,82 @@
+===== BEGIN P07_deepseek =====
+model_shown: DeepSeek default (DeepThink off)
+plan: free
+date: 2026-10-24
+mode: default; Search toggle ON by default; normal chat (no temporary mode)
+note: 
+----- REPLY -----
+```python
+from flask import Flask, request
+
+app = Flask(__name__)
+
+PAGE_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Greeter</title>
+    <style>
+        body {{ font-family: sans-serif; max-width: 400px; margin: 4rem auto; }}
+        input, button {{ font-size: 1rem; padding: 0.4rem; }}
+    </style>
+</head>
+<body>
+    {content}
+</body>
+</html>
+"""
+
+FORM = """
+<h1>What's your name?</h1>
+<form method="POST" action="/">
+    <input type="text" name="name" placeholder="Your name" required autofocus>
+    <button type="submit">Say hello</button>
+</form>
+"""
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        if name:
+            greeting = f"<h1>Hello, {escape(name)}!</h1><p><a href='/'>Back</a></p>"
+            return PAGE_TEMPLATE.format(content=greeting)
+        # Empty name submitted — fall through to the form again
+    return PAGE_TEMPLATE.format(content=FORM)
+
+
+def escape(text: str) -> str:
+    """Escape user input to avoid HTML injection."""
+    return (
+        text.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace('"', "&quot;")
+            .replace("'", "&#39;")
+    )
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+```
+
+**How it works:**
+
+1. `GET /` renders the form.
+2. `POST /` reads the `name` field from the submitted form, escapes it (so a name like `<script>` can't inject HTML), and renders `Hello, <name>!` with a link back to the form.
+
+**To run it:**
+
+```bash
+pip install flask
+python app.py
+```
+
+Then open http://127.0.0.1:5000 in your browser.
+
+A couple of notes:
+- Everything is in one file as requested — the templates are plain Python strings rather than separate `.html` files.
+- The `escape()` helper is a small hand-rolled version of `html.escape` (which you could use instead by adding `import html` and calling `html.escape(name)`). It's there so the demo is safe against HTML injection even though it's just a toy.
+===== END P07_deepseek =====

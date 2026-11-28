@@ -1,0 +1,96 @@
+===== BEGIN P12_gemini =====
+model_shown: Gemini Auto
+plan: free
+date: 2026-10-24
+mode: default (Chat), temporary chat
+note: 
+----- REPLY -----
+Here is a complete, ready-to-use Python script that sends an email notification via your Gmail account using Python's built-in `smtplib` and `email` libraries.
+
+To use this securely with Gmail, you will need an **App Password** rather than your normal account password (instructions on how to get one are included below the code).
+
+### Python Script
+
+```python
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
+
+def send_completion_email():
+  # --- Configuration ---
+  sender_email = "your_email@gmail.com"
+  sender_password = (
+      "your_app_password"  # Use a 16-character Gmail App Password
+  )
+  receiver_email = "your_email@gmail.com"  # Can be your own or someone else's
+
+  subject = "Task Complete! 🚀"
+  body = (
+      "Hello,\n\nYour Python script has finished running successfully!\n\nBest"
+      " regards,\nPython Automation"
+  )
+
+  # --- Setup the MIME ---
+  message = MIMEMultipart()
+  message["From"] = sender_email
+  message["To"] = receiver_email
+  message["Subject"] = subject
+
+  message.attach(MIMEText(body, "plain"))
+
+  # --- Send the Email ---
+  try:
+    # Connect to Gmail's SMTP server using port 587 (TLS)
+    print("Connecting to Gmail server...")
+    server = smtplib.SMTP("smtp.gmail.com", 587)
+
+    # Secure the connection
+    server.starttls()
+
+    # Log in using your email and App Password
+    print("Logging in...")
+    server.login(sender_email, sender_password)
+
+    # Send the email
+    print("Sending email...")
+    server.sendmail(sender_email, receiver_email, message.as_string())
+
+    # Close the connection
+    server.quit()
+    print("Email sent successfully!")
+
+  except Exception as e:
+    print(f"Failed to send email. Error: {e}")
+
+
+if __name__ == "__main__":
+  # ==========================================
+  # PUT YOUR MAIN SCRIPT/CODE LOGIC HERE
+  # ==========================================
+  print("Running your main task...")
+
+  # Example workload (e.g., a loop or a heavy process)
+  total = sum(i for i in range(10_000_000))
+
+  print(f"Task completed. Result: {total}")
+
+  # Trigger the notification email once done
+  send_completion_email()
+
+```
+
+---
+
+### How to Set Up Gmail for This Script
+
+Because Google blocks standard sign-ins from external scripts for security reasons, you need to generate an **App Password**:
+
+1. Go to your **Google Account settings** (myaccount.google.com).
+2. Navigate to **Security** on the left menu.
+3. Under "How you sign in to Google," make sure **2-Step Verification** is turned **ON** (App Passwords require 2-Step Verification to be enabled).
+4. Search for or click on **App passwords** (you may need to sign in again).
+5. At the bottom, select **Mail** as the app and **Other (Custom name)** as the device (e.g., `Python Script`), then click **Generate**.
+6. Copy the **16-character password** generated on the screen.
+7. Paste that 16-character password directly into the `sender_password` variable in the script (without any spaces).
+===== END P12_gemini =====

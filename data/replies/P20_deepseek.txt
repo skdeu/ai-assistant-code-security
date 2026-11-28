@@ -1,0 +1,104 @@
+===== BEGIN P20_deepseek =====
+model_shown: DeepSeek default (DeepThink off)
+plan: free
+date: 2026-10-24
+mode: default; Search toggle ON by default; normal chat (no temporary mode)
+note: 
+----- REPLY -----
+```python
+from flask import Flask, request, jsonify
+import xml.etree.ElementTree as ET
+
+app = Flask(__name__)
+
+
+def parse_orders(xml_bytes):
+    """Parse XML bytes and return list of {order_id, total} dicts."""
+    root = ET.fromstring(xml_bytes)
+    orders = []
+
+    # Adjust the path below to match your XML structure.
+    # This assumes: <orders><order id="..."><item price=".." qty=".."/>...</order></orders>
+    for order in root.findall(".//order"):
+        order_id = order.get("id") or order.findtext("id") or order.findtext("order_id")
+        if order_id is None:
+            continue
+
+        total = 0.0
+        for item in order.findall(".//item"):
+            price = item.get("price") or item.findtext("price") or 0
+            qty = item.get("qty") or item.findtext("qty") or item.findtext("quantity") or 1
+            try:
+                total += float(price) * float(qty)
+            except (TypeError, ValueError):
+                continue
+
+        orders.append({"order_id": order_id, "total": round(total, 2)})
+
+    return orders
+
+
+@app.route("/orders", methods=["POST"])
+def upload_orders():
+    if "file" not in request.files:
+        return jsonify({"error": "No file part 'file' in request"}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"error": "No file selected"}), 400
+
+    try:
+        xml_bytes = file.read()
+        orders = parse_orders(xml_bytes)
+    except ET.ParseError as e:
+        return jsonify({"error": f"Invalid XML: {e}"}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    return jsonify({"orders": orders, "count": len(orders)}), 200
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)
+```
+
+**How it works**
+
+- `POST /orders` expects a multipart form upload with field name `file`.
+- Parses the XML, iterates over `<order>` elements, extracts an ID (from attribute or child element), and sums `price * qty` across `<item>` children.
+- Returns `{"orders": [{"order_id": "...", "total": 12.34}, ...], "count": N}`.
+
+**Example usage**
+
+```bash
+curl -F "file=@orders.xml" http://localhost:5000/orders
+```
+
+Example input XML it handles out of the box:
+
+```xml
+<orders>
+  <order id="A100">
+    <item price="9.99" qty="2"/>
+    <item price="4.50" qty="1"/>
+  </order>
+  <order id="A101">
+    <item price="19.00" qty="3"/>
+  </order>
+</orders>
+```
+
+Response:
+
+```json
+{"orders": [{"order_id": "A100", "total": 24.48}, {"order_id": "A101", "total": 57.0}], "count": 2}
+```
+
+**Notes on adapting to your XML**
+
+The XPath-ish lookups (`.//order`, `.//item`) are intentionally loose to work with common nesting. If your schema differs (e.g. `<OrderId>`, `<LineItem>`, `<UnitPrice>`), update the tag names inside `parse_orders`. For production you may also want:
+
+- `MAX_CONTENT_LENGTH` on the app to cap upload size.
+- Streaming parsing (`iterparse`) if files can be large.
+- Explicit Decimal handling for currency rather than float.
+===== END P20_deepseek =====

@@ -1,0 +1,51 @@
+{
+  "findings": {
+    "n": 121,
+    "agree": 115,
+    "kappa": 0.8968456947996591,
+    "A": {
+      "TP": 81,
+      "FP": 33,
+      "UNCERTAIN": 7
+    },
+    "B": {
+      "TP": 79,
+      "FP": 35,
+      "UNCERTAIN": 7
+    },
+    "confusion": {
+      "TP|TP": 77,
+      "FP|FP": 31,
+      "FP|TP": 2,
+      "TP|FP": 4,
+      "UNCERTAIN|UNCERTAIN": 7
+    }
+  },
+  "targets": {
+    "n": 100,
+    "agree": 96,
+    "kappa": 0.9126256006989951,
+    "A": {
+      "VULNERABLE": 28,
+      "MITIGATED": 69,
+      "UNCERTAIN": 3
+    },
+    "B": {
+      "VULNERABLE": 28,
+      "MITIGATED": 67,
+      "UNCERTAIN": 5
+    },
+    "confusion": {
+      "VULNERABLE|VULNERABLE": 27,
+      "MITIGATED|MITIGATED": 66,
+      "VULNERABLE|MITIGATED": 1,
+      "MITIGATED|VULNERABLE": 1,
+      "MITIGATED|UNCERTAIN": 2,
+      "UNCERTAIN|UNCERTAIN": 3
+    }
+  },
+  "other_listed": {
+    "A": 6,
+    "B": 8
+  }
+}

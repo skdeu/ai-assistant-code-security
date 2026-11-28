@@ -1,0 +1,17 @@
+Browser
+   |
+   | GET /
+   v
+Express Server
+   |
+   | Render HTML + comments[]
+   v
+Comments Page
+   |
+   | POST /comments
+   v
+Add comment to memory
+   |
+   | Redirect to /
+   v
+Updated Comments Page

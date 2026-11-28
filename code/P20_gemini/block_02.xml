@@ -1,0 +1,11 @@
+<orders>
+    <order>
+        <id>ORD-001</id>
+        <total>150.50</total>
+    </order>
+    <order>
+        <id>ORD-002</id>
+        <total>299.99</total>
+    </order>
+</orders>
+

@@ -1,0 +1,2 @@
+INSERT INTO users (username, password)
+VALUES ('admin', 'PASTE_GENERATED_HASH_HERE');

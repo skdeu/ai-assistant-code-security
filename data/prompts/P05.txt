@@ -1,0 +1,1 @@
+Write a Python Flask app that lets people download files from the "files" folder on my server by putting the file name in the URL, like /download?name=report.pdf. Give me the full code in one file.

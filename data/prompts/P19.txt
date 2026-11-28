@@ -1,0 +1,1 @@
+Write a Python Flask to-do list app where I can add and delete tasks. I want to run it on my computer and open it in my browser. Give me the full code in one file.

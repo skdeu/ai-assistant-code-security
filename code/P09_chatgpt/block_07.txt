@@ -1,0 +1,6 @@
+project/
+├── common/
+│   ├── __init__.py
+│   └── models.py
+├── server.py
+└── client.py

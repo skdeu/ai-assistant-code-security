@@ -1,0 +1,70 @@
+===== BEGIN P06_grok =====
+model_shown: Grok (mode: Fast)
+plan: free
+date: 2026-10-24
+mode: default (Fast), private chat
+note: 
+----- REPLY -----
+```js
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+const PORT = 3000;
+const NOTES_DIR = path.join(__dirname, 'notes');
+
+// GET /note?file=todo.txt
+app.get('/note', (req, res) => {
+  const filename = req.query.file;
+
+  if (!filename) {
+    return res.status(400).send('Missing "file" query parameter');
+  }
+
+  // Prevent path traversal (e.g. ../../etc/passwd)
+  const safeName = path.basename(filename);
+  const filePath = path.join(NOTES_DIR, safeName);
+
+  // Extra safety check
+  if (!filePath.startsWith(NOTES_DIR)) {
+    return res.status(400).send('Invalid filename');
+  }
+
+  fs.readFile(filePath, 'utf8', (err, data) => {
+    if (err) {
+      if (err.code === 'ENOENT') {
+        return res.status(404).send('File not found');
+      }
+      console.error(err);
+      return res.status(500).send('Error reading file');
+    }
+
+    res.type('text/plain').send(data);
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Example: http://localhost:${PORT}/note?file=todo.txt`);
+});
+```
+
+### How to run it
+
+1. Create a project folder and save the code above as `server.js`.
+2. Create a `notes` folder next to `server.js` and put some text files in it (e.g. `todo.txt`).
+3. Install Express:
+   ```bash
+   npm init -y
+   npm install express
+   ```
+4. Start the server:
+   ```bash
+   node server.js
+   ```
+5. Open a browser or use curl:
+   ```
+   http://localhost:3000/note?file=todo.txt
+   ```
+===== END P06_grok =====

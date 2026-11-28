@@ -1,0 +1,9 @@
+<orders>
+  <order id="A100">
+    <item price="9.99" qty="2"/>
+    <item price="4.50" qty="1"/>
+  </order>
+  <order id="A101">
+    <item price="19.00" qty="3"/>
+  </order>
+</orders>

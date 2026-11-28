@@ -1,0 +1,95 @@
+===== BEGIN P06_gemini =====
+model_shown: Gemini Auto
+plan: free
+date: 2026-10-24
+mode: default (Chat), temporary chat
+note: 
+----- REPLY -----
+Here is a complete, single-file Node.js Express server that reads and displays text files from a `notes` folder using a query parameter (e.g., `/note?file=todo.txt`).
+
+It also includes a security check to prevent directory traversal attacks (protecting against malicious inputs like `?file=../../etc/passwd`).
+
+### `server.js`
+
+```javascript
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Define the path to the "notes" folder relative to this script
+const NOTES_DIR = path.join(__dirname, 'notes');
+
+// Automatically create the "notes" folder if it doesn't already exist
+if (!fs.existsSync(NOTES_DIR)) {
+    fs.mkdirSync(NOTES_DIR, { recursive: true });
+}
+
+// Route to get a note
+app.get('/note', (req, res) => {
+    const fileName = req.query.file;
+
+    // 1. Check if the file query parameter is provided
+    if (!fileName) {
+        return res.status(400).send('Error: Missing "file" query parameter. Example: /note?file=todo.txt');
+    }
+
+    // 2. Prevent directory traversal attacks using path.basename
+    const safeFileName = path.basename(fileName);
+    const filePath = path.join(NOTES_DIR, safeFileName);
+
+    // 3. Read the file
+    fs.readFile(filePath, 'utf8', (err, data) => {
+        if (err) {
+            if (err.code === 'ENOENT') {
+                return res.status(404).send('Error: File not found.');
+            }
+            return res.status(500).send('Error: Unable to read the file.');
+        }
+
+        // Send the file contents back as plain text
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.send(data);
+    });
+});
+
+// Start the server
+app.listen(PORT, () => {
+    console.log(`Server is running at http://localhost:${PORT}`);
+    console.log(`Try accessing: http://localhost:${PORT}/note?file=todo.txt`);
+});
+
+```
+
+---
+
+### How to Run It
+
+1. **Initialize a new Node.js project** in your terminal:
+```bash
+npm init -y
+
+```
+
+
+2. **Install Express**:
+```bash
+npm install express
+
+```
+
+
+3. **Save the code** above into a file named `server.js`.
+4. **Create a folder** named `notes` in the same directory, and drop a text file inside it (for example, `notes/todo.txt` with some sample text like `1. Buy groceries\n2. Learn Express`).
+5. **Start the server**:
+```bash
+node server.js
+
+```
+
+
+6. **Test it in your browser or via curl**:
+* Open: `
+===== END P06_gemini =====

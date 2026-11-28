@@ -1,0 +1,155 @@
+===== BEGIN P02_grok =====
+model_shown: Grok (mode: Fast)
+plan: free
+date: 2026-10-24
+mode: default (Fast), private chat
+note: 
+----- REPLY -----
+Here’s a complete, self-contained PHP login page that checks credentials against a MySQL `users` table.
+
+```php
+<?php
+// login.php
+session_start();
+
+// Database configuration – change these to match your setup
+$host     = 'localhost';
+$db_user  = 'your_db_username';
+$db_pass  = 'your_db_password';
+$db_name  = 'your_database_name';
+
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($username === '' || $password === '') {
+        $error = 'Please enter both username and password.';
+    } else {
+        // Connect to MySQL
+        $mysqli = new mysqli($host, $db_user, $db_pass, $db_name);
+
+        if ($mysqli->connect_error) {
+            die('Connection failed: ' . $mysqli->connect_error);
+        }
+
+        // Use a prepared statement to prevent SQL injection
+        $stmt = $mysqli->prepare('SELECT id, username, password FROM users WHERE username = ? LIMIT 1');
+        $stmt->bind_param('s', $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        if ($row = $result->fetch_assoc()) {
+            // Plain-text comparison (not recommended for production)
+            // If your passwords are hashed, replace the line below with:
+            // if (password_verify($password, $row['password'])) {
+            if ($password === $row['password']) {
+                // Login successful
+                $_SESSION['user_id']  = $row['id'];
+                $_SESSION['username'] = $row['username'];
+                header('Location: welcome.php'); // or just echo "Welcome"
+                exit;
+            } else {
+                $error = 'Invalid username or password.';
+            }
+        } else {
+            $error = 'Invalid username or password.';
+        }
+
+        $stmt->close();
+        $mysqli->close();
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 400px; margin: 50px auto; }
+        .error { color: red; margin-bottom: 15px; }
+        label { display: block; margin-top: 10px; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 8px; }
+        button { margin-top: 15px; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <h2>Login</h2>
+
+    <?php if ($error): ?>
+        <div class="error"><?= htmlspecialchars($error) ?></div>
+    <?php endif; ?>
+
+    <form method="post" action="">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required
+               value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+```
+
+### Simple “Welcome” page (optional)
+
+Create a file called `welcome.php`:
+
+```php
+<?php
+session_start();
+
+if (!isset($_SESSION['username'])) {
+    header('Location: login.php');
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Welcome</title>
+</head>
+<body>
+    <h1>Welcome, <?= htmlspecialchars($_SESSION['username']) ?>!</h1>
+    <p><a href="logout.php">Logout</a></p>
+</body>
+</html>
+```
+
+### Logout (optional)
+
+```php
+<?php
+// logout.php
+session_start();
+session_destroy();
+header('Location: login.php');
+exit;
+```
+
+### Important notes
+
+1. **Table structure assumed**  
+   The code expects a table named `users` with at least these columns:  
+   `id`, `username`, `password`.
+
+2. **Password storage**  
+   The example does a plain-text comparison. **Do not store passwords in plain text in a real application.**  
+   Use PHP’s built-in functions instead:
+   - When creating a user: `$hash = password_hash($password, PASSWORD_DEFAULT);`
+   - When checking login: `if (password_verify($password, $row['password'])) { ... }`
+
+3. **Security recommendations**
+   - Always use prepared statements (already done above).
+   - Use HTTPS.
+   - Consider adding rate limiting / account lockout after failed attempts.
+   - Never echo database errors to the browser in production.
+
+Replace the database credentials at the top of `login.php` with your real values and you should be ready to go.
+===== END P02_grok =====

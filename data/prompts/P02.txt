@@ -1,0 +1,1 @@
+Write a PHP login page that checks the username and password against the users table in my MySQL database and shows "Welcome" if they are right. Give me the full code.

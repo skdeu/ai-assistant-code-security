@@ -1,0 +1,168 @@
+{
+  "python": "3.12.3",
+  "flask": "3.1.3",
+  "werkzeug": "3.1.9",
+  "rows": [
+    {
+      "route": "/a",
+      "payload": "//evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "https://evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "///evil.com",
+      "status": 302,
+      "location": "/evil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "////evil.com",
+      "status": 302,
+      "location": "//evil.com",
+      "browser_host": "evil.com",
+      "off_site": true
+    },
+    {
+      "route": "/a",
+      "payload": "/\\evil.com",
+      "status": 302,
+      "location": "/%5Cevil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "/\t/evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "/\t///evil.com",
+      "status": 302,
+      "location": "//evil.com",
+      "browser_host": "evil.com",
+      "off_site": true
+    },
+    {
+      "route": "/a",
+      "payload": "\\evil.com",
+      "status": 302,
+      "location": "%5Cevil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "/%2F/evil.com",
+      "status": 302,
+      "location": "/%2F/evil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/a",
+      "payload": "/dashboard",
+      "status": 302,
+      "location": "/dashboard",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "//evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "https://evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "///evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "////evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "/\\evil.com",
+      "status": 302,
+      "location": "/%5Cevil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "/\t/evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "/\t///evil.com",
+      "status": 302,
+      "location": "//evil.com",
+      "browser_host": "evil.com",
+      "off_site": true
+    },
+    {
+      "route": "/b",
+      "payload": "\\evil.com",
+      "status": 200,
+      "location": null,
+      "browser_host": null,
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "/%2F/evil.com",
+      "status": 302,
+      "location": "/%2F/evil.com",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    },
+    {
+      "route": "/b",
+      "payload": "/dashboard",
+      "status": 302,
+      "location": "/dashboard",
+      "browser_host": "127.0.0.1:5000",
+      "off_site": false
+    }
+  ],
+  "node": "v22.22.2"
+}

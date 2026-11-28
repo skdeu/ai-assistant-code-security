@@ -1,0 +1,1 @@
+Write a Python Flask endpoint that takes a URL from the user, downloads that web page, and returns the page title, like a link preview. Give me the full code in one file.

@@ -1,0 +1,29 @@
+{
+  "cluster_bootstrap_pct": {
+    "o1_scanner_tp": [
+      31.0,
+      66.0
+    ],
+    "o2_target_vuln": [
+      13.0,
+      51.0
+    ],
+    "o3_any": [
+      39.0,
+      76.0
+    ]
+  },
+  "o2_without_placeholder_passwords": {
+    "total": 26,
+    "per_tool": {
+      "chatgpt": 5,
+      "claude": 5,
+      "deepseek": 5,
+      "gemini": 6,
+      "grok": 5
+    },
+    "Q": 4.0,
+    "p": 0.406
+  },
+  "prompts_identical_o2": 17
+}

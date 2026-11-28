@@ -1,0 +1,45 @@
+% Study pipeline (TikZ figure body, \input from main.tex)
+\begin{tikzpicture}[
+  node distance=4.5mm and 5mm,
+  box/.style={draw=black!45, rounded corners=2pt, align=center, font=\footnotesize,
+              minimum height=10mm, text width=25mm, fill=white,
+              execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  data/.style={box, fill=blue!6},
+  proc/.style={box, fill=black!3},
+  rate/.style={box, fill=orange!8, text width=28mm},
+  arr/.style={-{Latex[length=1.6mm]}, draw=black!60, line width=0.5pt},
+  lab/.style={font=\scriptsize, text=black!60}
+]
+\node[data] (p) {20 beginner-style\\prompts};
+\node[proc, right=of p] (c) {5 assistants\\(new chat each,\\first reply kept)};
+\node[data, right=of c] (r) {100 replies\\(verbatim)};
+\node[proc, right=of r] (x) {Code extraction\\307 blocks,\\118 program files};
+
+\node[proc, below=9mm of x] (s) {Bandit 1.9.4 +\\Semgrep 1.183.0\\(4 pinned rulesets)};
+\node[proc, left=of s] (d) {Normalise,\\map to CWE,\\de-duplicate};
+\node[data, left=of d] (f) {121 findings\\in 67 replies};
+\node[proc, left=of f] (b) {Blinded packets\\(random IDs: prompt,\\test, findings, code)};
+
+\node[rate, below=8mm of b] (ra) {Review pass A\\(evidence-weighted\\protocol)};
+\node[rate, below=3mm of ra] (rb) {Review pass B\\(sceptical\\protocol)};
+\coordinate (mid) at ($(ra.east)!0.5!(rb.east)$);
+\node[proc, right=10mm of mid, anchor=west] (rc) {Reconciliation\\(clarifications,\\25 items)};
+\node[proc, right=of rc] (t3) {Third review\\(with probe):\\7 labels};
+\node[rate, right=of t3, text width=25mm] (t4) {Author review\\(all 221 labels)};
+\node[data, right=of t4] (o) {Outcomes, tests,\\sensitivity checks};
+
+\draw[arr] (p) -- (c);
+\draw[arr] (c) -- (r);
+\draw[arr] (r) -- (x);
+\draw[arr] (x) -- (s);
+\draw[arr] (s) -- (d);
+\draw[arr] (d) -- (f);
+\draw[arr] (f) -- (b);
+\draw[arr] (b) -- (ra);
+\draw[arr] (b.west) -- ++(-3mm,0) |- (rb.west);
+\draw[arr] (ra.east) -- (rc.west);
+\draw[arr] (rb.east) -- (rc.west);
+\draw[arr] (rc) -- (t3);
+\draw[arr] (t3) -- (t4);
+\draw[arr] (t4) -- (o);
+\end{tikzpicture}

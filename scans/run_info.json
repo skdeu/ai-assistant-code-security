@@ -1,0 +1,32 @@
+{
+  "scanned_at_utc": "2026-10-31T08:41:34+00:00",
+  "bandit_version": "1.9.4",
+  "semgrep_version": "1.183.0",
+  "rulesets": {
+    "python": {
+      "source": "https://semgrep.dev/c/p/python",
+      "rules": 151,
+      "sha256": "de5bc79d074c3b4146338a0bf95830406f169bd91ac590a2f1ef111f162e23f5"
+    },
+    "owasp-top-ten": {
+      "source": "https://semgrep.dev/c/p/owasp-top-ten",
+      "rules": 559,
+      "sha256": "e91bd1cf1ce539a9fc4d5768de061fb5725d7b930d6670d6b2ca0c82c16337f6"
+    },
+    "php": {
+      "source": "https://semgrep.dev/c/p/php",
+      "rules": 24,
+      "sha256": "45f37e32e44ba49f61b93697de35e4737d06f5b526a17cabeb944196a9c6bd84"
+    },
+    "javascript": {
+      "source": "https://semgrep.dev/c/p/javascript",
+      "rules": 74,
+      "sha256": "1bcb61b57b5c9ee521d5e1db2d80062fe90b64fc788650564dc1f1c5243419c2"
+    }
+  },
+  "semgrep_results": 69,
+  "semgrep_errors": 0,
+  "semgrep_files_scanned": 118,
+  "bandit_results": 112,
+  "bandit_errors": 0
+}

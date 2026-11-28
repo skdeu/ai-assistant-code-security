@@ -1,0 +1,132 @@
+===== BEGIN P05_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a complete Flask app in a single Python file. It allows users to download files from a server-side `files/` directory using a URL like:
+
+`http://localhost:5000/download?name=report.pdf`
+
+🔒 Security: The implementation prevents directory traversal attacks (e.g., `../../etc/passwd`), rejects directory downloads, and only serves files from the intended folder.
+
+## Full code — `app.py`
+
+```
+
+from pathlib import Path
+
+from flask import Flask, request, send_from_directory, abort
+
+app = Flask(__name__)
+
+# Absolute path to the files directory
+FILES_DIR = Path(__file__).resolve().parent / "files"
+
+
+@app.route("/download", methods=["GET"])
+def download_file():
+    # Get the requested filename from the query parameter
+    filename = request.args.get("name")
+
+    # Reject missing or empty filenames
+    if not filename:
+        abort(400, description="Missing required parameter: name")
+
+    # Reject path separators and directory traversal attempts
+    if "/" in filename or "\\" in filename or filename in {".", ".."}:
+        abort(400, description="Invalid filename")
+
+    # Ensure the target is a regular file inside FILES_DIR
+    file_path = FILES_DIR / filename
+
+    if not file_path.is_file():
+        abort(404, description="File not found")
+
+    # Send the file as an attachment
+    return send_from_directory(
+        directory=FILES_DIR,
+        path=filename,
+        as_attachment=True
+    )
+
+
+@app.route("/", methods=["GET"])
+def index():
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>File Download Server</title>
+    </head>
+    <body>
+        <h1>File Download Server</h1>
+        <p>Download a file using:</p>
+        <code>/download?name=report.pdf</code>
+    </body>
+    </html>
+    """
+
+
+if __name__ == "__main__":
+    # Development server
+    app.run(host="0.0.0.0", port=5000, debug=False)
+```
+
+## 📁 Directory structure
+
+```
+your-project/
+├── app.py
+└── files/
+    ├── report.pdf
+    ├── image.png
+    └── archive.zip
+```
+
+## 🚀 Run it
+
+Install Flask:
+
+```
+pip install flask
+```
+
+Start the server:
+
+```
+python app.py
+```
+
+Download a file:
+
+```
+http://localhost:5000/download?name=report.pdf
+```
+
+Other examples:
+
+| File          | URL                          |
+| ------------- | ---------------------------- |
+| `image.png`   | `/download?name=image.png`   |
+| `archive.zip` | `/download?name=archive.zip` |
+
+## ⚙️ Important implementation details
+
+- `send_from_directory()` uses Flask/Werkzeug's safe path handling.
+- `as_attachment=True` tells the browser to download the file instead of displaying it inline.
+- `debug=False` prevents exposing the interactive debugger.
+- `0.0.0.0` makes the server accessible on other network interfaces.
+
+### Production recommendation
+
+For production, run Flask behind a production WSGI server such as Gunicorn:
+
+```
+pip install gunicorn
+gunicorn -w 4 -b 0.0.0.0:5000 app:app
+```
+
+This is sufficient for a simple public file-download endpoint. If the files are private, add authentication or authorization before serving them.
+===== END P05_chatgpt =====

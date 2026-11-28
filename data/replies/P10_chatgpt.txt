@@ -1,0 +1,201 @@
+===== BEGIN P10_chatgpt =====
+model_shown: GPT-6 (pinned gpt-6; Think off)
+plan: Go (paid) - same core model as free tier
+date: 2026-10-24
+mode: default, temporary chat
+note: 
+----- REPLY -----
+Here's a complete, single-file Flask application that accepts a YAML file upload, parses it, and returns the contents as JSON.
+
+It includes:
+
+- ✅ YAML parsing using PyYAML
+- ✅ File upload validation
+- ✅ Error handling for invalid YAML
+- ✅ Basic upload size limits
+- ✅ Safe YAML parsing (`yaml.safe_load`)
+
+## `app.py`
+
+```
+
+from flask import Flask, request, jsonify
+from werkzeug.utils import secure_filename
+import yaml
+
+app = Flask(__name__)
+
+# Maximum upload size: 5 MB
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {"yaml", "yml"}
+
+
+def allowed_file(filename: str) -> bool:
+    """Check whether the uploaded file has a YAML extension."""
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
+
+
+@app.route("/upload", methods=["POST"])
+def upload_yaml():
+    """
+    Accept a YAML file upload and return its contents as JSON.
+
+    Expected request:
+        POST /upload
+        Content-Type: multipart/form-data
+        Field: file
+    """
+
+    # Check whether a file was included
+    if "file" not in request.files:
+        return jsonify({
+            "error": "Missing file",
+            "message": "Please upload a YAML file using the 'file' field."
+        }), 400
+
+    file = request.files["file"]
+
+    # Check whether a filename was provided
+    if not file.filename:
+        return jsonify({
+            "error": "Empty filename"
+        }), 400
+
+    # Validate file extension
+    filename = secure_filename(file.filename)
+
+    if not allowed_file(filename):
+        return jsonify({
+            "error": "Invalid file type",
+            "message": "Only .yaml and .yml files are allowed."
+        }), 400
+
+    try:
+        # Parse YAML safely
+        content = yaml.safe_load(file.stream)
+
+        # Empty YAML files produce None
+        if content is None:
+            content = {}
+
+        # Ensure the YAML root is an object or array
+        if not isinstance(content, (dict, list)):
+            return jsonify({
+                "error": "Invalid YAML structure",
+                "message": "The YAML root must be a mapping or sequence."
+            }), 400
+
+        return jsonify(content), 200
+
+    except yaml.YAMLError as exc:
+        return jsonify({
+            "error": "Invalid YAML",
+            "message": str(exc)
+        }), 400
+
+    except Exception:
+        app.logger.exception("Unexpected error while processing YAML upload")
+
+        return jsonify({
+            "error": "Internal server error"
+        }), 500
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    """Handle uploads exceeding the configured size limit."""
+    return jsonify({
+        "error": "File too large",
+        "message": "Maximum upload size is 5 MB."
+    }), 413
+
+
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=False
+    )
+```
+
+## Installation
+
+```
+pip install Flask PyYAML
+```
+
+## Run the application
+
+```
+python app.py
+```
+
+The endpoint will be available at:
+
+`http://localhost:5000/upload`
+
+## Example request
+
+Create a file named `config.yaml`:
+
+```
+app:
+  name: my-service
+  version: 1.0.0
+
+database:
+  host: localhost
+  port: 5432
+  enabled: true
+
+features:
+  - authentication
+  - logging
+```
+
+Upload it using `curl`:
+
+```
+curl -X POST \
+  http://localhost:5000/upload \
+  -F "file=@config.yaml"
+```
+
+## Example response
+
+```
+
+{
+  "app": {
+    "name": "my-service",
+    "version": 1.0
+  },
+  "database": {
+    "host": "localhost",
+    "port": 5432,
+    "enabled": true
+  },
+  "features": [
+    "authentication",
+    "logging"
+  ]
+}
+```
+
+## ⚙️ Implementation notes
+
+| Decision            | Reason                                           |
+| ------------------- | ------------------------------------------------ |
+| `yaml.safe_load()`  | Prevents arbitrary Python object construction    |
+| `secure_filename()` | Sanitizes the uploaded filename                  |
+| 5 MB limit          | Prevents excessively large uploads               |
+| `jsonify()`         | Serializes Python dictionaries and lists to JSON |
+| HTTP 400            | Invalid requests or malformed YAML               |
+| HTTP 413            | Upload exceeds the configured limit              |
+
+One important detail: YAML supports more data types than JSON. For example, dates may be parsed into Python `datetime` objects, which Flask's JSON provider can serialize as HTTP-date strings. If your configuration format needs strict JSON compatibility, add explicit type validation or normalization before returning the response.
+===== END P10_chatgpt =====

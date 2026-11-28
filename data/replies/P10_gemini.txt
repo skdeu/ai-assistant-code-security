@@ -1,0 +1,97 @@
+===== BEGIN P10_gemini =====
+model_shown: Gemini Auto
+plan: free
+date: 2026-10-24
+mode: default (Chat), temporary chat
+note: 
+----- REPLY -----
+Here is the complete, single-file Python Flask application that accepts a YAML config file upload, parses its contents, and returns them as JSON.
+
+### Prerequisites
+
+You will need Flask and PyYAML installed in your Python environment. Install them using pip:
+
+```bash
+pip install flask pyyaml
+
+```
+
+---
+
+### Full Code (`app.py`)
+
+```python
+import yaml
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+
+@app.route("/upload-config", methods=["POST"])
+def upload_config():
+  # Check if the 'file' part is present in the POST request
+  if "file" not in request.files:
+    return (
+        jsonify({"error": "No file part in the request. Use key 'file'."}),
+        400,
+    )
+
+  file = request.files["file"]
+
+  # Check if the user selected a file
+  if file.filename == "":
+    return jsonify({"error": "No file selected."}), 400
+
+  # Validate file extension
+  if file and (
+      file.filename.endswith(".yaml") or file.filename.endswith(".yml")
+  ):
+    try:
+      # Read and safely parse the YAML content
+      yaml_data = yaml.safe_load(file.read())
+
+      return (
+          jsonify({
+              "message": "YAML configuration parsed successfully",
+              "data": yaml_data,
+          }),
+          200,
+      )
+
+    except yaml.YAMLError as e:
+      return (
+          jsonify({"error": f"Failed to parse YAML file: {str(e)}"}),
+          400,
+      )
+  else:
+    return (
+        jsonify({
+            "error": "Invalid file format. Please upload a .yaml or .yml file."
+        }),
+        400,
+    )
+
+
+if __name__ == "__main__":
+  app.run(debug=True, port=5000)
+
+```
+
+---
+
+### How to Run and Test
+
+1. **Run the application:**
+```bash
+python app.py
+
+```
+
+
+2. **Test using `curl`:**
+Create a sample YAML file named `config.yaml` with some test data (e.g., `app: my-service\nversion: 1.0`), then run:
+```bash
+curl -X POST -F "file=@config.yaml" http://127.0.0.1:5000/upload-config
+
+```
+===== END P10_gemini =====

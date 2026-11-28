@@ -1,0 +1,17 @@
+{
+    "count": 3,
+    "orders": [
+        {
+            "order_id": "ORD-1001",
+            "total": 150.5
+        },
+        {
+            "order_id": "ORD-1002",
+            "total": 299.99
+        },
+        {
+            "order_id": "ORD-1003",
+            "total": 75.0
+        }
+    ]
+}

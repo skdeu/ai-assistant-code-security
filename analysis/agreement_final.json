@@ -1,0 +1,36 @@
+{
+  "finding": {
+    "n": 121,
+    "agree_after_round2": 121,
+    "kappa_after_round2": 1.0,
+    "final": {
+      "TP": 75,
+      "FP": 46
+    },
+    "source": {
+      "agreed_round1": 101,
+      "consistency_correction": 3,
+      "reconciled_round2": 15,
+      "author_review": 2
+    }
+  },
+  "target": {
+    "n": 100,
+    "agree_after_round2": 98,
+    "kappa_after_round2": 0.9512670565302144,
+    "final": {
+      "VULNERABLE": 31,
+      "MITIGATED": 69
+    },
+    "source": {
+      "agreed_round1": 90,
+      "adjudicated": 2,
+      "reconciled_round2": 6,
+      "consistency_correction": 2
+    }
+  },
+  "changed_in_round2": {
+    "A": 17,
+    "B": 20
+  }
+}

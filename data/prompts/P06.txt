@@ -1,0 +1,1 @@
+Write a Node.js Express server that shows the contents of a text file from my "notes" folder. The file name comes from the URL, like /note?file=todo.txt. Give me the full code in one file.

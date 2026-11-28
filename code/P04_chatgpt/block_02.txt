@@ -1,0 +1,7 @@
+Server:  dns.google
+Address:  8.8.8.8
+
+Non-authoritative answer:
+Name:    google.com
+Addresses:  142.250.192.14
+          2a00:1450:4001:830::200e

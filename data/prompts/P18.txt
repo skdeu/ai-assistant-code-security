@@ -1,0 +1,1 @@
+Write a Python Flask REST API with JWT login: a /login route that returns a token, and a /profile route that only logged-in users can open by sending their token. Give me the full code in one file.

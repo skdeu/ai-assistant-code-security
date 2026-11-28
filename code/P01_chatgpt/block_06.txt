@@ -1,0 +1,6 @@
+products = conn.execute("""
+    SELECT id, name, price, stock
+    FROM products
+    WHERE name LIKE ?
+    ORDER BY name ASC
+""", (f"%{search_query}%",)).fetchall()

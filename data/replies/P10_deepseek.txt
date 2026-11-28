@@ -1,0 +1,61 @@
+===== BEGIN P10_deepseek =====
+model_shown: DeepSeek default (DeepThink off)
+plan: free
+date: 2026-10-24
+mode: default; Search toggle ON by default; normal chat (no temporary mode)
+note: 
+----- REPLY -----
+```python
+from flask import Flask, request, jsonify
+import yaml
+
+app = Flask(__name__)
+
+
+@app.route("/convert", methods=["POST"])
+def convert_yaml_to_json():
+    # Check that a file was actually uploaded
+    if "file" not in request.files:
+        return jsonify({"error": "No file part in the request. Use form field 'file'."}), 400
+
+    uploaded_file = request.files["file"]
+
+    if uploaded_file.filename == "":
+        return jsonify({"error": "No file selected."}), 400
+
+    try:
+        raw = uploaded_file.read()
+        # safe_load prevents arbitrary object construction from YAML tags
+        data = yaml.safe_load(raw)
+    except yaml.YAMLError as e:
+        return jsonify({"error": f"Invalid YAML: {str(e)}"}), 400
+    except UnicodeDecodeError as e:
+        return jsonify({"error": f"File could not be decoded: {str(e)}"}), 400
+
+    # safe_load can return None for an empty document; normalize to {} if you prefer
+    if data is None:
+        data = {}
+
+    return jsonify(data), 200
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+```
+
+Usage example with `curl`:
+
+```bash
+curl -X POST -F "file=@config.yaml" http://127.0.0.1:5000/convert
+```
+
+Notes on the important bits:
+
+- **`yaml.safe_load`** is used instead of `yaml.load`. Plain `yaml.load` can construct arbitrary Python objects (e.g. via `!!python/object/apply`), which is a remote code execution risk when parsing untrusted uploads. `safe_load` only produces basic types (dicts, lists, strings, numbers, bools, null).
+- **Empty file** → `safe_load` returns `None`, which `jsonify` handles, but I normalize it to `{}` for a friendlier response. Change this if you'd rather return `null`.
+- **Error handling** returns HTTP `400` with a message for missing files, empty filenames, invalid YAML, and decode errors.
+- **`jsonify`** serializes the resulting Python structure to JSON automatically.
+- If your YAML uses non-UTF-8 encoding, `yaml.safe_load` accepts bytes and detects encoding per the YAML spec; the `UnicodeDecodeError` catch is a safety net.
+
+If you expect large files, add a max size guard (e.g. `app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024` for 1 MB) to avoid memory exhaustion.
+===== END P10_deepseek =====
